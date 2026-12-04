@@ -43,6 +43,13 @@ WITH checks AS (
     UNION ALL
 
     SELECT
+        'tiktok_video_performance_row_count',
+        (SELECT COUNT(*) FROM {{ ref('gold_fct_tiktok_video_performance') }}),
+        (SELECT COUNT(*) FROM {{ target.schema }}.silver_tiktok_videos)
+
+    UNION ALL
+
+    SELECT
         'province_places_sum_matches_place_360',
         (SELECT COALESCE(SUM(total_places_count), 0) FROM {{ ref('gold_fct_province_tourism_summary') }}),
         (SELECT COUNT(*) FROM {{ ref('gold_obt_place_360_profile') }})

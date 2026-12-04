@@ -387,3 +387,57 @@ models:
         description: Phân vùng crawl_date.
       - name: bronze_file_path
         description: Đường dẫn file Bronze.
+
+  # ---------------------------------------------------------------------------
+  - name: stg_tiktok_videos
+    description: View chuẩn hóa video TikTok từ Bronze (`tiktok/videos`), ép kiểu an toàn cho lượt xem/thích/bình luận/chia sẻ/lưu và timestamp UTC.
+    columns:
+      - name: place_id
+        description: ID địa điểm gắn với video TikTok.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: video_id
+        description: ID video TikTok.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: views
+        description: Lượt xem video (BIGINT).
+      - name: likes
+        description: Lượt thích video (BIGINT).
+      - name: comments_count
+        description: Tổng số bình luận hiển thị (BIGINT).
+      - name: shares
+        description: Lượt chia sẻ video (BIGINT).
+      - name: collects
+        description: Lượt lưu video (BIGINT).
+      - name: crawled_at_utc
+        description: Thời điểm crawl UTC.
+
+  # ---------------------------------------------------------------------------
+  - name: stg_tiktok_comments
+    description: View chuẩn hóa bình luận TikTok từ Bronze (`tiktok/comments`), bảo toàn tác giả ẩn danh `author_hash`.
+    columns:
+      - name: place_id
+        description: ID địa điểm.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: video_id
+        description: ID video TikTok chứa bình luận.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: comment_id
+        description: ID bình luận TikTok (`cid`).
+      - name: author_hash
+        description: Mã băm ẩn danh của tác giả bình luận.
+      - name: comment_text
+        description: Nội dung bình luận đã làm sạch.
+      - name: crawled_at_utc
+        description: Thời điểm crawl UTC.

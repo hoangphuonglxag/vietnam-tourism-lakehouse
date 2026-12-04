@@ -423,6 +423,31 @@ models:
           - accepted_values:
               arguments:
                 values: ['surging', 'growing', 'steady', 'stagnant', 'single_snapshot', 'no_video']
+      - name: tiktok_video_count
+        description: Tổng số lượng video TikTok liên quan đến địa điểm.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: total_tiktok_views
+        description: Tổng lượt xem video TikTok của địa điểm.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: total_tiktok_likes
+        description: Tổng lượt thích video TikTok của địa điểm.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: total_tiktok_shares
+        description: Tổng lượt chia sẻ video TikTok của địa điểm.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: total_tiktok_collects
+        description: Tổng lượt lưu (bookmark) video TikTok của địa điểm.
+        data_tests:
+          - not_null
+          - not_negative
       - name: coverage_status
         description: Trạng thái độ phủ dữ liệu chuỗi thời gian từ silver_place_temporal_coverage.
         data_tests:
@@ -713,3 +738,74 @@ models:
               arguments:
                 min_value: 1
                 max_value: 19
+
+  # ---------------------------------------------------------------------------
+  - name: gold_fct_tiktok_video_performance
+    description: >
+      Bảng Fact hiệu suất & mức độ lan tỏa của từng video TikTok quảng bá địa điểm du lịch
+      (khớp 1-1 với `silver_tiktok_videos`), tích hợp lượt xem, thích, chia sẻ, lượt lưu (`collects`),
+      `engagement_rate_pct`, `save_rate_pct` và phân tầng `viral_tier`.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - place_id
+              - video_id
+    columns:
+      - name: place_video_id
+        description: Khóa chính tổng hợp (`place_id|video_id`).
+        data_tests:
+          - not_null
+          - unique
+      - name: place_id
+        description: Mã định danh địa điểm du lịch.
+        data_tests:
+          - not_null
+      - name: video_id
+        description: ID video TikTok.
+        data_tests:
+          - not_null
+      - name: latest_views
+        description: Tổng lượt xem mới nhất của video TikTok.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: latest_likes
+        description: Tổng lượt thích mới nhất.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: latest_shares
+        description: Tổng lượt chia sẻ mới nhất.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: latest_collects
+        description: Tổng lượt lưu video mới nhất.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: total_engagements
+        description: Tổng tương tác (likes + comments + shares + collects).
+        data_tests:
+          - not_null
+          - not_negative
+      - name: viral_tier
+        description: Phân tầng độ lan tỏa của video TikTok.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Mega Viral', 'High Viral', 'Moderate', 'Standard']
+      - name: crawled_comment_count
+        description: Số lượng bình luận TikTok đã thu thập được cho video.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: place_video_view_rank
+        description: Thứ hạng lượt xem video trong từng địa điểm (>= 1).
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 1

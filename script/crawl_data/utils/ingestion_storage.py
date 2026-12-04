@@ -54,6 +54,11 @@ DATASET_SPECS = {
     "youtube/comments": DatasetSpec(required=("place_id", "video_id", "crawled_at_utc"), non_negative=("likes",)),
     "youtube/crawl_log": DatasetSpec(required=("place_id", "query", "status", "crawled_at"), non_negative=("video_count",)),
     "youtube/comments_crawl_log": DatasetSpec(required=("place_id", "video_id", "status", "crawled_at"), non_negative=("comment_count",)),
+    "tiktok/videos": DatasetSpec(required=("place_id", "video_id", "crawled_at"), non_negative=("views", "likes", "comments", "shares", "collects", "duration_seconds")),
+    "tiktok/search_candidates": DatasetSpec(required=("place_id", "query", "video_id", "resolution_status", "resolution_score", "crawled_at"), non_negative=("views", "resolution_score")),
+    "tiktok/comments": DatasetSpec(required=("place_id", "video_id", "crawled_at_utc"), non_negative=("likes", "reply_count")),
+    "tiktok/crawl_log": DatasetSpec(required=("place_id", "query", "status", "crawled_at"), non_negative=("video_count",)),
+    "tiktok/comments_crawl_log": DatasetSpec(required=("place_id", "video_id", "status", "crawled_at"), non_negative=("comment_count",)),
 }
 
 

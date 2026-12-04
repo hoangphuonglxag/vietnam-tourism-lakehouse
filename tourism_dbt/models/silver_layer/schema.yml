@@ -461,7 +461,7 @@ models:
           arguments:
             compare_model: ref('stg_youtube_comments')
             compare_distinct_column: "CONCAT_WS('##', place_id, COALESCE(comment_id, CONCAT_WS('||', video_id, COALESCE(author, ''), COALESCE(comment_text, ''))))"
-            compare_filter: "place_id IS NOT NULL AND video_id IS NOT NULL AND crawled_at_utc IS NOT NULL AND (comment_id IS NOT NULL OR comment_text IS NOT NULL) AND COALESCE(bronze_record_status, 'success') = 'success'"
+            compare_filter: "place_id IS NOT NULL AND video_id IS NOT NULL AND crawled_at_utc IS NOT NULL AND (comment_id IS NOT NULL OR comment_text IS NOT NULL) AND COALESCE(bronze_record_status, 'success') = 'success' AND video_id IN (SELECT video_id FROM silver_youtube_videos)"
       - expression_is_true:
           arguments:
             expression: "comment_created_at_utc IS NULL OR comment_created_at_utc <= crawled_at_utc + INTERVAL 1 DAY"
@@ -561,6 +561,7 @@ models:
             compare_model: ref('stg_youtube_videos')
             compare_distinct_column: "place_id || '##' || video_id"
             compare_filter: "place_id IS NOT NULL AND video_id IS NOT NULL AND crawled_at_utc IS NOT NULL AND COALESCE(bronze_record_status, 'success') = 'success'"
+            apply_tourism_video_filter: true
       - expression_is_true:
           arguments:
             expression: "published_at_utc IS NULL OR published_at_utc <= crawled_at_utc + INTERVAL 1 DAY"
@@ -654,6 +655,7 @@ models:
             compare_model: ref('stg_youtube_videos')
             compare_distinct_column: "place_id || '##' || video_id || '##' || CAST(CAST(crawled_at_utc AS DATE) AS VARCHAR)"
             compare_filter: "place_id IS NOT NULL AND video_id IS NOT NULL AND crawled_at_utc IS NOT NULL AND COALESCE(bronze_record_status, 'success') = 'success'"
+            apply_tourism_video_filter: true
       - expression_is_true:
           arguments:
             expression: "prev_snapshot_date IS NULL OR prev_snapshot_date < snapshot_date"
@@ -1001,3 +1003,123 @@ models:
       - name: is_forecast_eligible
         description: TRUE nếu place phù hợp cho forecasting (coverage_status = 'forecast_ready').
         data_tests: [not_null]
+
+  # ---------------------------------------------------------------------------
+  - name: silver_tiktok_videos
+    description: >
+      Video TikTok quảng bá địa điểm du lịch đã làm sạch và khử trùng lặp (1 dòng / place_id, video_id),
+      giữ lần crawl mới nhất và chuẩn hóa địa điểm theo `silver_places`.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [place_id, video_id]
+    columns:
+      - name: place_id
+        description: ID địa điểm du lịch.
+        data_tests: [not_null]
+      - name: video_id
+        description: ID video TikTok.
+        data_tests: [not_null]
+      - name: views
+        description: Số lượt xem video (>= 0).
+        data_tests: [not_negative]
+      - name: likes
+        description: Số lượt thích video (>= 0).
+        data_tests: [not_negative]
+      - name: comments_count
+        description: Số bình luận hiển thị (>= 0).
+        data_tests: [not_negative]
+      - name: shares
+        description: Số lượt chia sẻ (>= 0).
+        data_tests: [not_negative]
+      - name: collects
+        description: Số lượt lưu video (>= 0).
+        data_tests: [not_negative]
+      - name: duration_seconds
+        description: Thời lượng video tính bằng giây (>= 0).
+        data_tests: [not_negative]
+      - name: crawled_at_utc
+        description: Thời điểm crawl gần nhất (UTC).
+        data_tests: [not_null]
+      - name: source
+        description: Nền tảng nguồn ('tiktok').
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['tiktok']
+
+  # ---------------------------------------------------------------------------
+  - name: silver_tiktok_video_snapshots
+    description: >
+      Chuỗi thời gian tương tác của từng video TikTok qua các đợt crawl (1 dòng / place_id, video_id, snapshot_date),
+      tính sẵn `views_delta`, `likes_delta`, `collects_delta` và `views_daily_growth`.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [place_id, video_id, snapshot_date]
+    columns:
+      - name: video_snapshot_id
+        description: Khóa chính tổng hợp (`place_id|video_id|snapshot_date`).
+        data_tests: [not_null, unique]
+      - name: place_id
+        description: ID địa điểm du lịch.
+        data_tests: [not_null]
+      - name: video_id
+        description: ID video TikTok.
+        data_tests: [not_null]
+      - name: snapshot_date
+        description: Ngày chụp snapshot (UTC).
+        data_tests: [not_null]
+      - name: views
+        description: Tổng lượt xem tại thời điểm snapshot.
+        data_tests: [not_negative]
+      - name: likes
+        description: Tổng lượt thích tại thời điểm snapshot.
+        data_tests: [not_negative]
+      - name: collects
+        description: Tổng lượt lưu tại thời điểm snapshot.
+        data_tests: [not_negative]
+      - name: snapshot_seq_num
+        description: Số thứ tự snapshot của từng video theo thời gian (>= 1).
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 1
+
+  # ---------------------------------------------------------------------------
+  - name: silver_tiktok_comments
+    description: >
+      Bình luận TikTok đã làm sạch và khử trùng lặp (1 dòng / place_id, comment_key), chỉ giữ các bình luận
+      thuộc video hợp lệ trong `silver_tiktok_videos` và giữ nguyên `author_hash` ẩn danh.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [place_id, comment_key]
+    columns:
+      - name: place_id
+        description: ID địa điểm du lịch.
+        data_tests: [not_null]
+      - name: video_id
+        description: ID video TikTok chứa bình luận.
+        data_tests: [not_null]
+      - name: comment_key
+        description: Khóa định danh bình luận (ưu tiên `comment_id`, fallback MD5).
+        data_tests: [not_null]
+      - name: likes
+        description: Số lượt thích bình luận (>= 0).
+        data_tests: [not_negative]
+      - name: reply_count
+        description: Số lượt trả lời (>= 0).
+        data_tests: [not_null, not_negative]
+      - name: crawled_at_utc
+        description: Thời điểm crawl gần nhất (UTC).
+        data_tests: [not_null]
+      - name: source
+        description: Nền tảng nguồn ('tiktok').
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['tiktok']

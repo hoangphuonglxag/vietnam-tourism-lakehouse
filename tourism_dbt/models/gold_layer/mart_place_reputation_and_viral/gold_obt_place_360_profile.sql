@@ -155,6 +155,43 @@ video_growth_summary AS (
 
 ),
 
+tiktok_summary AS (
+
+    SELECT
+        place_id,
+        COUNT(DISTINCT video_id)                                    AS tiktok_video_count,
+        COALESCE(SUM(views), 0)                                     AS total_tiktok_views,
+        COALESCE(SUM(likes), 0)                                     AS total_tiktok_likes,
+        COALESCE(SUM(shares), 0)                                    AS total_tiktok_shares,
+        COALESCE(SUM(collects), 0)                                  AS total_tiktok_collects,
+        CASE
+            WHEN COALESCE(SUM(views), 0) > 0
+                THEN ROUND(
+                    (COALESCE(SUM(likes), 0) + COALESCE(SUM(comments_count), 0)
+                     + COALESCE(SUM(shares), 0) + COALESCE(SUM(collects), 0)) * 100.0
+                    / SUM(views),
+                    2
+                )
+        END                                                         AS tiktok_engagement_rate_pct
+    FROM {{ ref('silver_tiktok_videos') }}
+    GROUP BY place_id
+
+),
+
+top_tiktok_video AS (
+
+    SELECT
+        place_id,
+        video_id                                                    AS top_tiktok_video_id,
+        video_url                                                   AS top_tiktok_video_url
+    FROM {{ ref('silver_tiktok_videos') }}
+    QUALIFY ROW_NUMBER() OVER (
+        PARTITION BY place_id
+        ORDER BY views DESC NULLS LAST, collects DESC NULLS LAST, video_id ASC
+    ) = 1
+
+),
+
 assembled AS (
 
     SELECT
@@ -261,6 +298,16 @@ assembled AS (
         vg.total_youtube_views_delta,
         vg.avg_daily_youtube_view_growth,
 
+        -- TikTok Short-Form Video Metrics
+        COALESCE(ts.tiktok_video_count, 0)                          AS tiktok_video_count,
+        COALESCE(ts.total_tiktok_views, 0)                          AS total_tiktok_views,
+        COALESCE(ts.total_tiktok_likes, 0)                          AS total_tiktok_likes,
+        COALESCE(ts.total_tiktok_shares, 0)                         AS total_tiktok_shares,
+        COALESCE(ts.total_tiktok_collects, 0)                       AS total_tiktok_collects,
+        ts.tiktok_engagement_rate_pct,
+        ttv.top_tiktok_video_id,
+        ttv.top_tiktok_video_url,
+
         -- Coverage & Temporal Metadata
         cov.rating_snapshot_count,
         cov.video_snapshot_date_count,
@@ -279,6 +326,8 @@ assembled AS (
     LEFT JOIN video_summary         AS vs  ON p.place_id = vs.place_id
     LEFT JOIN top_video             AS tv  ON p.place_id = tv.place_id
     LEFT JOIN video_growth_summary  AS vg  ON p.place_id = vg.place_id
+    LEFT JOIN tiktok_summary        AS ts  ON p.place_id = ts.place_id
+    LEFT JOIN top_tiktok_video      AS ttv ON p.place_id = ttv.place_id
 
 ),
 
@@ -374,6 +423,15 @@ SELECT
     total_youtube_views_delta,
     avg_daily_youtube_view_growth,
     views_growth_direction,
+
+    tiktok_video_count,
+    total_tiktok_views,
+    total_tiktok_likes,
+    total_tiktok_shares,
+    total_tiktok_collects,
+    tiktok_engagement_rate_pct,
+    top_tiktok_video_id,
+    top_tiktok_video_url,
 
     coverage_status,
     is_forecast_eligible,

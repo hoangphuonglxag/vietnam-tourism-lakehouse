@@ -59,7 +59,7 @@ PLAN_EXPORT = (
 
 with DAG(
     dag_id="dag_crawl_social_historical_data",
-    description="Plan and selectively refresh scoped Google Maps and YouTube datasets",
+    description="Plan and selectively refresh scoped Google Maps, YouTube, and TikTok datasets",
     start_date=datetime(2026, 1, 1),
     schedule="0 3 * * 1",
     catchup=False,
@@ -73,7 +73,12 @@ with DAG(
             [],
             type="array",
             items={"type": "string"},
-            description="Danh sách place_id cần crawl (để trống [] để crawl toàn bộ theo bộ lọc core_only)",
+            description="Danh sách place_id cần crawl (để trống [] để crawl theo bộ lọc core_only / top_n)",
+        ),
+        "top_n": Param(
+            0,
+            type="integer",
+            description="Nếu > 0 (và place_ids rỗng), tự động chọn Top N địa điểm nổi bật nhất theo lượt đánh giá Google Maps từ Gold (khuyên dùng 100 cho TikTok)",
         ),
         "datasets": Param(
             [
@@ -90,9 +95,11 @@ with DAG(
                     "google_reviews",
                     "youtube_videos",
                     "youtube_comments",
+                    "tiktok_videos",
+                    "tiktok_comments",
                 ],
             },
-            description="Các dataset cần chạy",
+            description="Các dataset cần chạy (chọn thêm tiktok_videos / tiktok_comments khi cần crawl TikTok qua Apify)",
         ),
         "dry_run": Param(
             False,
@@ -115,6 +122,8 @@ with DAG(
                 "google_reviews": 14,
                 "youtube_videos": 7,
                 "youtube_comments": 7,
+                "tiktok_videos": 30,
+                "tiktok_comments": 30,
             },
             type="object",
             description="Ngưỡng freshness theo dataset",
@@ -167,5 +176,22 @@ with DAG(
         ),
     )
 
-    plan >> [google_ratings, google_reviews, youtube_videos]
+    tiktok_videos = BashOperator(
+        task_id="crawl_tiktok_videos",
+        bash_command=job_command(
+            "script.crawl_data.jobs_crawl_social.job_tiktok_videos",
+            PLAN_EXPORT,
+        ),
+    )
+
+    tiktok_comments = BashOperator(
+        task_id="crawl_tiktok_comments",
+        bash_command=job_command(
+            "script.crawl_data.jobs_crawl_social.job_tiktok_comments",
+            PLAN_EXPORT,
+        ),
+    )
+
+    plan >> [google_ratings, google_reviews, youtube_videos, tiktok_videos]
     youtube_videos >> youtube_comments
+    tiktok_videos >> tiktok_comments

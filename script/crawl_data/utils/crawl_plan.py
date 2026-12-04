@@ -62,6 +62,11 @@ from ..config import (
     PLACES_FILE,
     PLACE_TAXONOMY_FILE,
     PLANS_ROOT,
+    PROJECT_ROOT,
+    TIKTOK_COMMENTS_CRAWL_LOG_FILE,
+    TIKTOK_COMMENTS_FILE,
+    TIKTOK_CRAWL_LOG_FILE,
+    TIKTOK_VIDEOS_FILE,
     YOUTUBE_COMMENTS_CRAWL_LOG_FILE,
     YOUTUBE_COMMENTS_FILE,
     YOUTUBE_CRAWL_LOG_FILE,
@@ -70,35 +75,46 @@ from ..config import (
 from .ingestion_storage import CheckpointStore
 
 
+_DEFAULT_DATASETS = ("ratings", "reviews", "videos", "comments")
 _OPERATIONS = {
     "ratings": "google_ratings",
     "reviews": "google_reviews",
     "videos": "youtube_videos",
     "comments": "youtube_comments",
+    "tiktok_videos": "tiktok_videos",
+    "tiktok_comments": "tiktok_comments",
 }
 _AIRFLOW_TASKS = {
     "google_ratings": "crawl_google_maps_ratings",
     "google_reviews": "crawl_google_maps_reviews",
     "youtube_videos": "crawl_youtube_videos",
     "youtube_comments": "crawl_youtube_comments",
+    "tiktok_videos": "crawl_tiktok_videos",
+    "tiktok_comments": "crawl_tiktok_comments",
 }
 _OPERATION_STATE = {
     "ratings": "google_maps/ratings",
     "reviews": "google_maps/reviews",
     "videos": "youtube/crawl_log",
     "comments": "youtube/comments_crawl_log",
+    "tiktok_videos": "tiktok/crawl_log",
+    "tiktok_comments": "tiktok/comments_crawl_log",
 }
 _OPERATION_HISTORY = {
     "ratings": (GOOGLE_MAPS_RATINGS_FILE, "place_id", "crawled_at", "crawl_status"),
     "reviews": (GOOGLE_MAPS_REVIEWS_FILE, "place_id", "crawled_at_utc", None),
     "videos": (YOUTUBE_CRAWL_LOG_FILE, "place_id", "crawled_at", "status"),
     "comments": (YOUTUBE_COMMENTS_CRAWL_LOG_FILE, "video_id", "crawled_at", "status"),
+    "tiktok_videos": (TIKTOK_CRAWL_LOG_FILE, "place_id", "crawled_at", "status"),
+    "tiktok_comments": (TIKTOK_COMMENTS_CRAWL_LOG_FILE, "video_id", "crawled_at", "status"),
 }
 _OPERATION_DATA = {
     "ratings": GOOGLE_MAPS_RATINGS_FILE,
     "reviews": GOOGLE_MAPS_REVIEWS_FILE,
     "videos": YOUTUBE_VIDEOS_FILE,
     "comments": YOUTUBE_COMMENTS_FILE,
+    "tiktok_videos": TIKTOK_VIDEOS_FILE,
+    "tiktok_comments": TIKTOK_COMMENTS_FILE,
 }
 
 CORE_TOURISM_TAGS = {
@@ -131,13 +147,15 @@ def _request_values(request: dict[str, Any], field: str, plural_field: str) -> l
     raw = request.get(plural_field)
     if raw is None:
         raw = request.get(field)
-    if raw is None:
+    if raw is None or raw == [] or raw == "":
         return []
     values = raw if isinstance(raw, list) else [raw]
-    if not values or any(not isinstance(value, str) or not value.strip() for value in values):
-        raise ValueError(f"{plural_field} must contain non-empty strings")
-    normalized = list(dict.fromkeys(value.strip() for value in values))
-    return normalized
+    if any(not isinstance(value, str) for value in values):
+        raise ValueError(f"{plural_field} must contain strings")
+    cleaned = [value.strip() for value in values if value.strip()]
+    if not cleaned:
+        return []
+    return list(dict.fromkeys(cleaned))
 
 
 def _reference_version() -> str:
@@ -155,7 +173,7 @@ def _reference_version() -> str:
 
 def _requested_datasets(raw: object) -> list[str]:
     if raw is None:
-        return list(_OPERATIONS)
+        return list(_DEFAULT_DATASETS)
     if not isinstance(raw, list) or not raw:
         raise ValueError("datasets must be a non-empty list")
     aliases = {
@@ -163,6 +181,8 @@ def _requested_datasets(raw: object) -> list[str]:
         "google_reviews": "reviews",
         "youtube_videos": "videos",
         "youtube_comments": "comments",
+        "tiktok_videos": "tiktok_videos",
+        "tiktok_comments": "tiktok_comments",
     }
     normalized = []
     for item in raw:
@@ -369,6 +389,80 @@ def _load_places(request: dict[str, Any]) -> pd.DataFrame:
     return places.drop_duplicates(subset=["place_id"], keep="first").reset_index(drop=True)
 
 
+def _rank_top_places_from_gold(places: pd.DataFrame, top_n: int) -> pd.DataFrame:
+    """Rank and slice top_n distinct, high-reputation places from Gold by Google review count."""
+    if top_n <= 0 or places.empty:
+        return places
+    duckdb_path = Path(
+        os.getenv(
+            "DUCKDB_PATH",
+            str(PROJECT_ROOT / "data" / "duckdb" / "tourism_lakehouse.duckdb"),
+        )
+    )
+    if not duckdb_path.exists():
+        return places.head(top_n).reset_index(drop=True)
+    try:
+        import duckdb
+
+        con = duckdb.connect(str(duckdb_path), read_only=True)
+        try:
+            ranked = con.sql(
+                """
+                WITH eligible AS (
+                    SELECT
+                        CAST(place_id AS VARCHAR)                   AS place_id,
+                        TRIM(COALESCE(name_vi, place_name))         AS display_name,
+                        province_id,
+                        COALESCE(latest_google_review_count, 0)     AS review_cnt,
+                        COALESCE(latest_google_rating, 0)           AS rating_val,
+                        COALESCE(total_youtube_views, 0)            AS yt_views
+                    FROM main.gold_obt_place_360_profile
+                    WHERE COALESCE(latest_google_review_count, 0) >= 50
+                      AND LENGTH(TRIM(COALESCE(place_name, ''))) >= 4
+                      AND REGEXP_MATCHES(COALESCE(place_name, ''), '[A-Za-zÀ-ỹ]')
+                      AND NOT REGEXP_MATCHES(COALESCE(place_name, ''), '[\u4E00-\u9FFF]')
+                      AND LOWER(COALESCE(place_name, '')) NOT LIKE '%viewpoint%'
+                      AND LOWER(COALESCE(place_name, '')) NOT LIKE 'view of %'
+                      AND LOWER(COALESCE(place_name, '')) NOT LIKE 'great %'
+                ),
+                dedup_by_google_entity AS (
+                    SELECT *
+                    FROM eligible
+                    QUALIFY ROW_NUMBER() OVER (
+                        PARTITION BY province_id, review_cnt, rating_val
+                        ORDER BY yt_views DESC, LENGTH(display_name) ASC, place_id ASC
+                    ) = 1
+                ),
+                dedup_by_name AS (
+                    SELECT *
+                    FROM dedup_by_google_entity
+                    QUALIFY ROW_NUMBER() OVER (
+                        PARTITION BY LOWER(display_name)
+                        ORDER BY review_cnt DESC, yt_views DESC, place_id ASC
+                    ) = 1
+                )
+                SELECT place_id
+                FROM dedup_by_name
+                ORDER BY review_cnt DESC, yt_views DESC, place_id ASC
+                """
+            ).df()
+        finally:
+            con.close()
+        if ranked.empty:
+            return places.head(top_n).reset_index(drop=True)
+        ranked_ids = [pid for pid in ranked["place_id"].astype(str).tolist()]
+        allowed = set(ranked_ids)
+        filtered = places[places["place_id"].astype(str).isin(allowed)].copy()
+        if filtered.empty:
+            return places.head(top_n).reset_index(drop=True)
+        rank_order = {pid: idx for idx, pid in enumerate(ranked_ids)}
+        filtered["_gold_rank"] = filtered["place_id"].astype(str).map(rank_order).fillna(10**9)
+        filtered = filtered.sort_values("_gold_rank", kind="stable").drop(columns=["_gold_rank"])
+        return filtered.head(top_n).reset_index(drop=True)
+    except Exception:
+        return places.head(top_n).reset_index(drop=True)
+
+
 def _read_history(
     path: Path,
     key_field: str,
@@ -435,8 +529,10 @@ def _latest_seen(dataset: str, item_ids: list[str]) -> dict[str, datetime]:
         "reviews": "crawled_at_utc",
         "videos": "crawled_at",
         "comments": "crawled_at_utc",
+        "tiktok_videos": "crawled_at",
+        "tiktok_comments": "crawled_at_utc",
     }[dataset]
-    data_key = "video_id" if dataset == "comments" else "place_id"
+    data_key = "video_id" if dataset in {"comments", "tiktok_comments"} else "place_id"
     if data_path != path and data_path.exists():
         data_history = _read_history(data_path, data_key, data_timestamp, None, item_ids)
         for key, value in data_history.items():
@@ -478,31 +574,42 @@ def build_crawl_plan(
         "force_refresh",
     )
     dry_run = _parse_bool(request.get("dry_run", False), "dry_run")
+    raw_top_n = request.get("top_n", 0)
+    top_n = int(raw_top_n) if raw_top_n not in (None, "") else 0
+    if top_n < 0:
+        raise ValueError("top_n must be a non-negative integer")
     places = _load_places(request)
+    if top_n > 0 and not _request_values(request, "place_id", "place_ids"):
+        places = _rank_top_places_from_gold(places, top_n)
     place_ids = places["place_id"].astype(str).tolist()
     now = datetime.now(timezone.utc)
     scheduled: list[str] = []
     decisions: dict[str, dict[str, object]] = {}
     video_operation_scheduled = False
+    tiktok_video_operation_scheduled = False
 
     for dataset in datasets:
-        if dataset == "comments":
-            data_path = YOUTUBE_VIDEOS_FILE
+        if dataset in {"comments", "tiktok_comments"}:
+            is_tiktok = dataset == "tiktok_comments"
+            data_path = TIKTOK_VIDEOS_FILE if is_tiktok else YOUTUBE_VIDEOS_FILE
+            missing_reason = (
+                "tiktok_video_snapshot_missing" if is_tiktok else "youtube_video_snapshot_missing"
+            )
             if not data_path.exists():
                 candidates: list[str] = []
                 existing_video_ids: list[str] = []
-                reason = "youtube_video_snapshot_missing"
+                reason = missing_reason
             else:
                 videos = pd.read_csv(data_path, dtype=str, encoding="utf-8-sig").fillna("")
                 if not {"video_id", "place_id"}.issubset(videos.columns):
-                    raise ValueError(f"YouTube videos file has an invalid schema: {data_path}")
+                    raise ValueError(f"Videos file has an invalid schema: {data_path}")
                 videos = videos[videos["place_id"].astype(str).isin(place_ids)]
                 candidates = videos["video_id"].astype(str).drop_duplicates().tolist()
                 existing_video_ids = list(candidates)
                 reason = "no_videos_in_scope"
             if candidates:
-                latest = _latest_seen("comments", candidates)
-                successful = successful_item_ids("comments", candidates)
+                latest = _latest_seen(dataset, candidates)
+                successful = successful_item_ids(dataset, candidates)
                 item_ids = [
                     item_id for item_id in candidates
                     if force_refresh or (
@@ -517,7 +624,10 @@ def build_crawl_plan(
                 )
             else:
                 item_ids = []
-            include_new_videos = video_operation_scheduled and bool(place_ids)
+            parent_scheduled = (
+                tiktok_video_operation_scheduled if is_tiktok else video_operation_scheduled
+            )
+            include_new_videos = parent_scheduled and bool(place_ids)
             should_run = bool(item_ids or include_new_videos)
             operation = _OPERATIONS[dataset]
             decisions[dataset] = {
@@ -574,6 +684,8 @@ def build_crawl_plan(
             }
             if dataset == "videos":
                 video_operation_scheduled = should_run and not dry_run
+            elif dataset == "tiktok_videos":
+                tiktok_video_operation_scheduled = should_run and not dry_run
 
         if decisions[dataset]["should_run"]:
             scheduled.append(str(decisions[dataset]["operation"]))

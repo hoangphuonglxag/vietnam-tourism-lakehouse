@@ -13,6 +13,7 @@ tourism_dbt:
         - httpfs
 
       settings:
+        preserve_insertion_order: false
         s3_endpoint: "{{ env_var('DUCKDB_S3_ENDPOINT', 'localhost:9000') }}"
         s3_access_key_id: "{{ env_var('MINIO_ROOT_USER', 'lakehouse_admin') }}"
         s3_secret_access_key: "{{ env_var('MINIO_ROOT_PASSWORD', 'minIO123') }}"

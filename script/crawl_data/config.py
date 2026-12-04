@@ -34,6 +34,11 @@ YOUTUBE_COMMENTS_FILE = HISTORICAL_ROOT / "youtube_comments.csv"
 YOUTUBE_CRAWL_LOG_FILE = HISTORICAL_ROOT / "youtube_crawl_log.csv"
 YOUTUBE_SEARCH_CANDIDATES_FILE = HISTORICAL_ROOT / "youtube_search_candidates.csv"
 YOUTUBE_COMMENTS_CRAWL_LOG_FILE = HISTORICAL_ROOT / "youtube_comments_crawl_log.csv"
+TIKTOK_VIDEOS_FILE = HISTORICAL_ROOT / "tiktok_videos.csv"
+TIKTOK_COMMENTS_FILE = HISTORICAL_ROOT / "tiktok_comments.csv"
+TIKTOK_CRAWL_LOG_FILE = HISTORICAL_ROOT / "tiktok_crawl_log.csv"
+TIKTOK_SEARCH_CANDIDATES_FILE = HISTORICAL_ROOT / "tiktok_search_candidates.csv"
+TIKTOK_COMMENTS_CRAWL_LOG_FILE = HISTORICAL_ROOT / "tiktok_comments_crawl_log.csv"
 
 def ensure_data_directories() -> None:
     """Create configured data roots at the job boundary."""
@@ -93,11 +98,20 @@ REQUEST_JITTER_MAX_SECONDS = env_float("REQUEST_JITTER_MAX_SECONDS", 1.2)
 MAX_REVIEWS_PER_PLACE = env_int("MAX_REVIEWS_PER_PLACE", 100)
 MAX_VIDEOS_PER_PLACE = env_int("MAX_VIDEOS_PER_PLACE", 10)
 MAX_COMMENTS_PER_VIDEO = env_int("MAX_COMMENTS_PER_VIDEO", 50)
+MAX_TIKTOK_VIDEOS_PER_PLACE = env_int("MAX_TIKTOK_VIDEOS_PER_PLACE", 5)
+MAX_TIKTOK_COMMENTS_PER_VIDEO = env_int("MAX_TIKTOK_COMMENTS_PER_VIDEO", 20)
+APIFY_API_TOKEN = os.getenv("APIFY_API_TOKEN", "").strip()
+APIFY_API_BASE_URL = os.getenv("APIFY_API_BASE_URL", "https://api.apify.com/v2").strip().rstrip("/")
+APIFY_TIKTOK_VIDEO_ACTOR = os.getenv("APIFY_TIKTOK_VIDEO_ACTOR", "clockworks~tiktok-scraper").strip()
+APIFY_TIKTOK_COMMENT_ACTOR = os.getenv("APIFY_TIKTOK_COMMENT_ACTOR", "clockworks~tiktok-comments-scraper").strip()
+APIFY_TIMEOUT_SECONDS = env_int("APIFY_TIMEOUT_SECONDS", 300)
 DEFAULT_FRESHNESS_DAYS = {
     "ratings": env_int("TLCN_FRESHNESS_RATINGS_DAYS", 30),
     "reviews": env_int("TLCN_FRESHNESS_REVIEWS_DAYS", 30),
     "videos": env_int("TLCN_FRESHNESS_VIDEOS_DAYS", 30),
     "comments": env_int("TLCN_FRESHNESS_COMMENTS_DAYS", 30),
+    "tiktok_videos": env_int("TLCN_FRESHNESS_TIKTOK_VIDEOS_DAYS", 30),
+    "tiktok_comments": env_int("TLCN_FRESHNESS_TIKTOK_COMMENTS_DAYS", 30),
 }
 TEST_MODE = env_bool("TLCN_TEST_MODE", False)
 TEST_PROVINCE = os.getenv("TEST_PROVINCE", "Đà Nẵng").strip()

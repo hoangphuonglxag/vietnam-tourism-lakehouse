@@ -16,7 +16,7 @@ S3_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "lakehouse_admin")
 S3_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "minIO123")
 S3_REGION = os.getenv("AWS_REGION", "us-east-1")
 S3_BUCKET = os.getenv("ICEBERG_S3_BUCKET", "lakehouse")
-S3_KEY_PREFIX = os.getenv("ICEBERG_S3_PREFIX", "silver")
+S3_KEY_PREFIX = os.getenv("ICEBERG_S3_PREFIX", "")
 
 SILVER_TABLES = [
     "silver_provinces",
@@ -27,6 +27,9 @@ SILVER_TABLES = [
     "silver_youtube_videos",
     "silver_youtube_video_snapshots",
     "silver_youtube_comments",
+    "silver_tiktok_videos",
+    "silver_tiktok_video_snapshots",
+    "silver_tiktok_comments",
     "silver_google_maps_rating_snapshots",
     "silver_place_temporal_coverage",
 ]
@@ -36,6 +39,7 @@ GOLD_TABLES = [
     "gold_fct_place_snapshot_trajectory",
     "gold_obt_place_360_profile",
     "gold_fct_youtube_video_performance",
+    "gold_fct_tiktok_video_performance",
     "gold_fct_province_tourism_summary",
     "gold_fct_category_tourism_summary",
 ]
@@ -91,24 +95,29 @@ def ensure_warehouse(warehouse_name: str = WAREHOUSE, s3_prefix: str = S3_KEY_PR
     if any(w.get("name") == warehouse_name for w in warehouses):
         return
 
-    print(f"Creating Lakekeeper warehouse '{warehouse_name}' -> s3://{S3_BUCKET}/{s3_prefix}")
+    storage_profile = {
+        "type": "s3",
+        "bucket": S3_BUCKET,
+        "region": S3_REGION,
+        "endpoint": S3_ENDPOINT,
+        "path-style-access": True,
+        "flavor": "minio",
+        "sts-enabled": False,
+        "storage-layout": {
+            "type": "full-hierarchy",
+            "namespace": "{name}",
+            "tabular": "{name}-{uuid}",
+        },
+    }
+    if s3_prefix:
+        storage_profile["key-prefix"] = s3_prefix
+
+    loc_desc = f"s3://{S3_BUCKET}/{s3_prefix}" if s3_prefix else f"s3://{S3_BUCKET}"
+    print(f"Creating Lakekeeper warehouse '{warehouse_name}' -> {loc_desc} (full-hierarchy)")
     payload = {
         "warehouse-name": warehouse_name,
         "project-id": project_id,
-        "storage-profile": {
-            "type": "s3",
-            "bucket": S3_BUCKET,
-            "key-prefix": s3_prefix,
-            "region": S3_REGION,
-            "endpoint": S3_ENDPOINT,
-            "path-style-access": True,
-            "flavor": "minio",
-            "sts-enabled": False,
-            "storage-layout": {
-                "type": "tabular-only",
-                "tabular": "{name}-{uuid}",
-            },
-        },
+        "storage-profile": storage_profile,
         "storage-credential": {
             "type": "s3",
             "credential-type": "access-key",

@@ -50,7 +50,7 @@ sources:
         meta:
           external_location: >-
             read_json('{{ var("bronze_root", env_var("TLCN_BRONZE_S3_URI", "s3://lakehouse/bronze")) }}/google_maps/ratings/crawl_date=*/*.jsonl',
-            format='newline_delimited', union_by_name=true, hive_partitioning=true, filename=true)
+            format='newline_delimited', union_by_name=false, hive_partitioning=true, filename=true)
         columns:
           - name: place_id
             description: ID địa điểm.
@@ -191,3 +191,65 @@ sources:
             description: Phương pháp phân loại (osm_rule, keyword...).
           - name: classification_confidence
             description: Độ tin cậy phân loại (high, medium, low).
+
+      # -----------------------------------------------------------------------
+      - name: tiktok_videos
+        description: >
+          Video TikTok liên quan tới địa điểm du lịch nổi bật (dataset Bronze `tiktok/videos`,
+          thu thập qua Apify `clockworks/tiktok-scraper`). Khóa nghiệp vụ (`place_id`, `video_id`).
+        meta:
+          external_location: >-
+            read_json('{{ var("bronze_root", env_var("TLCN_BRONZE_S3_URI", "s3://lakehouse/bronze")) }}/tiktok/videos/crawl_date=*/*.jsonl',
+            format='newline_delimited', union_by_name=true, hive_partitioning=true, filename=true)
+        columns:
+          - name: place_id
+            description: ID địa điểm được gắn với video TikTok.
+          - name: video_id
+            description: ID video TikTok.
+          - name: caption
+            description: Nội dung mô tả video TikTok.
+          - name: hashtags
+            description: Danh sách hashtag phân tách bằng dấu `|`.
+          - name: views
+            description: Tổng lượt xem (`playCount`).
+          - name: likes
+            description: Tổng lượt thích (`diggCount`).
+          - name: comments
+            description: Tổng số bình luận hiển thị (`commentCount`).
+          - name: shares
+            description: Tổng lượt chia sẻ (`shareCount`).
+          - name: collects
+            description: Tổng lượt lưu video (`collectCount`).
+          - name: published_at
+            description: Thời điểm đăng video (UTC, ISO 8601).
+          - name: crawled_at
+            description: Thời điểm crawl (UTC).
+
+      # -----------------------------------------------------------------------
+      - name: tiktok_comments
+        description: >
+          Bình luận của các video TikTok liên quan tới địa điểm du lịch (dataset Bronze `tiktok/comments`,
+          thu thập qua Apify `clockworks/tiktok-comments-scraper`). Tác giả được ẩn danh thành `author_hash`.
+        meta:
+          external_location: >-
+            read_json('{{ var("bronze_root", env_var("TLCN_BRONZE_S3_URI", "s3://lakehouse/bronze")) }}/tiktok/comments/crawl_date=*/*.jsonl',
+            format='newline_delimited', union_by_name=true, hive_partitioning=true, filename=true)
+        columns:
+          - name: place_id
+            description: ID địa điểm.
+          - name: video_id
+            description: ID video TikTok chứa comment.
+          - name: comment_id
+            description: ID comment TikTok (`cid`).
+          - name: author_hash
+            description: Mã băm SHA-256 rút gọn (16 ký tự) của tác giả nhằm bảo vệ quyền riêng tư.
+          - name: text
+            description: Nội dung bình luận.
+          - name: likes
+            description: Số lượt thích bình luận (`diggCount`).
+          - name: reply_count
+            description: Số lượt phản hồi (`replyCommentTotal`).
+          - name: comment_created_at
+            description: Thời điểm tạo bình luận (UTC, ISO 8601).
+          - name: crawled_at_utc
+            description: Thời điểm crawl (UTC).

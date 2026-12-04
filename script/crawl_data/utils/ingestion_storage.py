@@ -59,6 +59,12 @@ DATASET_SPECS = {
     "tiktok/comments": DatasetSpec(required=("place_id", "video_id", "crawled_at_utc"), non_negative=("likes", "reply_count")),
     "tiktok/crawl_log": DatasetSpec(required=("place_id", "query", "status", "crawled_at"), non_negative=("video_count",)),
     "tiktok/comments_crawl_log": DatasetSpec(required=("place_id", "video_id", "status", "crawled_at"), non_negative=("comment_count",)),
+    "weather/grid_daily": DatasetSpec(
+        required=("weather_grid_id", "grid_lat", "grid_lon", "weather_date", "crawled_at_utc"),
+        numeric_ranges=(("grid_lat", -90, 90), ("grid_lon", -180, 180)),
+        non_negative=("precipitation_mm", "rain_mm", "precipitation_hours", "wind_speed_max_kmh"),
+    ),
+    "weather/crawl_log": DatasetSpec(required=("weather_grid_id", "status", "crawled_at_utc"), non_negative=("day_count",)),
 }
 
 

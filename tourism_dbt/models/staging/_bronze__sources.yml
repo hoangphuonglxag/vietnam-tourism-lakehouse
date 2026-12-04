@@ -253,3 +253,34 @@ sources:
             description: Thời điểm tạo bình luận (UTC, ISO 8601).
           - name: crawled_at_utc
             description: Thời điểm crawl (UTC).
+
+      # -----------------------------------------------------------------------
+      - name: weather_grid_daily
+        description: >
+          Dữ liệu thời tiết lịch sử theo ngày từ Open-Meteo Historical Archive API theo lưới tọa độ
+          không gian 0.5 độ (~55km, phủ toàn bộ 7.155 địa điểm du lịch qua ~193 ô lưới vi khí hậu).
+        meta:
+          external_location: >-
+            read_json('{{ var("bronze_root", env_var("TLCN_BRONZE_S3_URI", "s3://lakehouse/bronze")) }}/weather/grid_daily/crawl_date=*/*.jsonl',
+            format='newline_delimited', union_by_name=false, hive_partitioning=true, filename=true)
+        columns:
+          - name: weather_grid_id
+            description: Mã ô lưới tọa độ (`{grid_lat:.2f}_{grid_lon:.2f}`, bước 0.5 độ).
+          - name: grid_lat
+            description: Vĩ độ tâm ô lưới.
+          - name: grid_lon
+            description: Kinh độ tâm ô lưới.
+          - name: elevation_m
+            description: Độ cao địa hình (mét) do Open-Meteo cung cấp (phân tách rõ núi cao và đồng bằng/biển).
+          - name: weather_date
+            description: Ngày quan trắc (YYYY-MM-DD, múi giờ Asia/Bangkok).
+          - name: temp_mean_c
+            description: Nhiệt độ trung bình ngày (°C).
+          - name: precipitation_mm
+            description: Tổng lượng mưa ngày (mm).
+          - name: wind_speed_max_kmh
+            description: Tốc độ gió tối đa trong ngày (km/h).
+          - name: weather_code
+            description: Mã thời tiết chuẩn WMO.
+          - name: crawled_at_utc
+            description: Thời điểm thu thập (UTC).

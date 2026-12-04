@@ -809,3 +809,56 @@ models:
           - accepted_range:
               arguments:
                 min_value: 1
+
+  # ---------------------------------------------------------------------------
+  - name: gold_fct_place_seasonality
+    description: >
+      Bảng Fact mùa vụ & khí hậu 12 tháng cho từng địa điểm du lịch cụ thể (7.155 địa điểm × 12 tháng),
+      sử dụng ô lưới không gian 0.5° từ Open-Meteo đối chiếu với mật độ review chính xác theo tháng.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - place_id
+              - month_of_year
+    columns:
+      - name: place_season_month_id
+        description: Khóa chính tổng hợp (`place_id|MM`).
+        data_tests:
+          - not_null
+          - unique
+      - name: place_id
+        description: Mã định danh địa điểm du lịch.
+        data_tests:
+          - not_null
+      - name: month_of_year
+        description: Tháng trong năm (1..12).
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 12
+      - name: typical_precipitation_mm
+        description: Lượng mưa trung bình nhiều năm của tháng tại ô lưới địa điểm (>= 0 mm).
+        data_tests:
+          - not_negative
+      - name: typical_weather_score
+        description: Điểm thuận lợi thời tiết du lịch trung bình nhiều năm (0..100).
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: dated_reviews_in_month
+        description: Tổng số review có mốc thời gian chính xác (exact/day/week/month) rơi vào tháng này.
+        data_tests:
+          - not_null
+          - not_negative
+      - name: place_season_recommendation
+        description: Nhãn gợi ý mùa vụ du lịch cho địa điểm trong tháng.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Peak & Ideal', 'Ideal Weather', 'Peak / Rainy', 'Rainy / Off-Peak', 'Moderate', 'No Weather Data']

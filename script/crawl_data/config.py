@@ -39,6 +39,8 @@ TIKTOK_COMMENTS_FILE = HISTORICAL_ROOT / "tiktok_comments.csv"
 TIKTOK_CRAWL_LOG_FILE = HISTORICAL_ROOT / "tiktok_crawl_log.csv"
 TIKTOK_SEARCH_CANDIDATES_FILE = HISTORICAL_ROOT / "tiktok_search_candidates.csv"
 TIKTOK_COMMENTS_CRAWL_LOG_FILE = HISTORICAL_ROOT / "tiktok_comments_crawl_log.csv"
+WEATHER_GRID_DAILY_FILE = HISTORICAL_ROOT / "weather_grid_daily.csv"
+WEATHER_CRAWL_LOG_FILE = HISTORICAL_ROOT / "weather_crawl_log.csv"
 
 def ensure_data_directories() -> None:
     """Create configured data roots at the job boundary."""
@@ -105,6 +107,10 @@ APIFY_API_BASE_URL = os.getenv("APIFY_API_BASE_URL", "https://api.apify.com/v2")
 APIFY_TIKTOK_VIDEO_ACTOR = os.getenv("APIFY_TIKTOK_VIDEO_ACTOR", "clockworks~tiktok-scraper").strip()
 APIFY_TIKTOK_COMMENT_ACTOR = os.getenv("APIFY_TIKTOK_COMMENT_ACTOR", "clockworks~tiktok-comments-scraper").strip()
 APIFY_TIMEOUT_SECONDS = env_int("APIFY_TIMEOUT_SECONDS", 300)
+OPEN_METEO_ARCHIVE_URL = os.getenv("OPEN_METEO_ARCHIVE_URL", "https://archive-api.open-meteo.com/v1/archive").strip()
+WEATHER_GRID_STEP_DEG = env_float("WEATHER_GRID_STEP_DEG", 0.5)
+WEATHER_START_DATE = os.getenv("WEATHER_START_DATE", "2020-01-01").strip()
+WEATHER_BATCH_SIZE = env_int("WEATHER_BATCH_SIZE", 8)
 DEFAULT_FRESHNESS_DAYS = {
     "ratings": env_int("TLCN_FRESHNESS_RATINGS_DAYS", 30),
     "reviews": env_int("TLCN_FRESHNESS_REVIEWS_DAYS", 30),

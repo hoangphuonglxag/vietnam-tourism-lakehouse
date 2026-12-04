@@ -30,6 +30,8 @@ SILVER_TABLES = [
     "silver_tiktok_videos",
     "silver_tiktok_video_snapshots",
     "silver_tiktok_comments",
+    "silver_weather_grid_daily",
+    "silver_weather_grid_monthly",
     "silver_google_maps_rating_snapshots",
     "silver_place_temporal_coverage",
 ]
@@ -37,6 +39,7 @@ SILVER_TABLES = [
 GOLD_TABLES = [
     "gold_fct_place_monthly_growth",
     "gold_fct_place_snapshot_trajectory",
+    "gold_fct_place_seasonality",
     "gold_obt_place_360_profile",
     "gold_fct_youtube_video_performance",
     "gold_fct_tiktok_video_performance",

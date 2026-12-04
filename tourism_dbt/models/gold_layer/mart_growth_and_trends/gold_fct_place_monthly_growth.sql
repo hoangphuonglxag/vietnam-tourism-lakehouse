@@ -200,13 +200,25 @@ enriched AS (
                     2
                 )
         END                                                         AS mom_reviews_growth_pct,
-        w.rolling_3m_reviews_avg
+        w.rolling_3m_reviews_avg,
+
+        -- Thời tiết vi khí hậu theo ô lưới không gian 0.5° của địa điểm trong tháng
+        {{ weather_grid_id('p.latitude', 'p.longitude') }}          AS weather_grid_id,
+        wm.elevation_m,
+        wm.avg_temp_c,
+        wm.total_precipitation_mm,
+        wm.rainy_days_count,
+        wm.weather_season_label,
+        wm.tourism_weather_score
 
     FROM with_window_metrics AS w
     LEFT JOIN {{ ref('silver_places') }} AS p
         ON w.place_id = p.place_id
     LEFT JOIN primary_category AS pc
         ON w.place_id = pc.place_id
+    LEFT JOIN {{ ref('silver_weather_grid_monthly') }} AS wm
+        ON  {{ weather_grid_id('p.latitude', 'p.longitude') }} = wm.weather_grid_id
+        AND w.activity_month = wm.activity_month
 
 )
 

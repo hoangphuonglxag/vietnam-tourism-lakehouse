@@ -1123,3 +1123,74 @@ models:
           - accepted_values:
               arguments:
                 values: ['tiktok']
+
+  # ---------------------------------------------------------------------------
+  - name: silver_weather_grid_daily
+    description: >
+      Dữ liệu thời tiết lịch sử hàng ngày từ Open-Meteo theo ô lưới không gian 0.5 độ (~55km),
+      đã khử trùng lặp và kiểm tra miền giá trị (1 dòng / weather_grid_id, weather_date).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [weather_grid_id, weather_date]
+    columns:
+      - name: weather_grid_day_id
+        description: Khóa chính tổng hợp (`weather_grid_id|weather_date`).
+        data_tests: [not_null, unique]
+      - name: weather_grid_id
+        description: Mã ô lưới tọa độ 0.5 độ.
+        data_tests: [not_null]
+      - name: weather_date
+        description: Ngày quan trắc (DATE).
+        data_tests: [not_null]
+      - name: precipitation_mm
+        description: Tổng lượng mưa ngày (>= 0 mm).
+        data_tests: [not_negative]
+      - name: daily_weather_condition
+        description: Phân loại thời tiết ngày.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Dry / Clear', 'Light Rain', 'Rainy', 'Heavy Rain', 'Storm / Thunderstorm']
+
+  # ---------------------------------------------------------------------------
+  - name: silver_weather_grid_monthly
+    description: >
+      Tổng hợp thời tiết tháng theo ô lưới không gian 0.5 độ (1 dòng / weather_grid_id, activity_month),
+      tính sẵn `weather_season_label` và chỉ số thuận lợi du lịch ngoài trời `tourism_weather_score` (0..100).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [weather_grid_id, activity_month]
+    columns:
+      - name: weather_grid_month_id
+        description: Khóa chính tổng hợp (`weather_grid_id|activity_month`).
+        data_tests: [not_null, unique]
+      - name: weather_grid_id
+        description: Mã ô lưới tọa độ 0.5 độ.
+        data_tests: [not_null]
+      - name: activity_month
+        description: Tháng tổng hợp (YYYY-MM-01).
+        data_tests: [not_null]
+      - name: total_precipitation_mm
+        description: Tổng lượng mưa trong tháng (>= 0 mm).
+        data_tests: [not_null, not_negative]
+      - name: rainy_days_count
+        description: Số ngày mưa >= 5mm trong tháng.
+        data_tests: [not_null, not_negative]
+      - name: weather_season_label
+        description: Nhãn mùa khí hậu của tháng.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Ideal / Dry', 'Cool / Dry', 'Hot / Dry', 'Rainy / Transition', 'Heavy Rain / Wet']
+      - name: tourism_weather_score
+        description: Điểm thuận lợi thời tiết du lịch ngoài trời (0..100).
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100

@@ -441,3 +441,24 @@ models:
         description: Nội dung bình luận đã làm sạch.
       - name: crawled_at_utc
         description: Thời điểm crawl UTC.
+
+  # ---------------------------------------------------------------------------
+  - name: stg_weather_grid_daily
+    description: View chuẩn hóa dữ liệu thời tiết ngày Open-Meteo theo ô lưới không gian 0.5 độ.
+    columns:
+      - name: weather_grid_id
+        description: Mã ô lưới tọa độ (`{grid_lat:.2f}_{grid_lon:.2f}`).
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: weather_date
+        description: Ngày quan trắc (DATE).
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: temp_mean_c
+        description: Nhiệt độ trung bình ngày (°C).
+      - name: precipitation_mm
+        description: Tổng lượng mưa ngày (mm).

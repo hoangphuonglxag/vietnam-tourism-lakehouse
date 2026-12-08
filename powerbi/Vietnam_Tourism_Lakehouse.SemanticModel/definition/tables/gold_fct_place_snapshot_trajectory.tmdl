@@ -1,6 +1,14 @@
 table gold_fct_place_snapshot_trajectory
 	lineageTag: e7cf48c0-2b53-400b-b43e-41a0be0eabee
 
+	measure 'Avg Review Velocity' = AVERAGE('gold_fct_place_snapshot_trajectory'[review_daily_velocity])
+		formatString: 0.00
+		lineageTag: 8d58cbf6-056b-4462-aa99-2cabfa88ddcd
+
+	measure 'Total Review Delta' = SUM('gold_fct_place_snapshot_trajectory'[review_count_delta])
+		formatString: #,0
+		lineageTag: c15e94bc-4dfc-4b7f-ba6a-c226ed501a37
+
 	column place_snapshot_id
 		dataType: string
 		lineageTag: 7a0ca8f8-2aed-4aa3-ad55-3dabfcf684e7
@@ -119,6 +127,7 @@ table gold_fct_place_snapshot_trajectory
 
 	column google_rating
 		dataType: double
+		formatString: 0.00
 		lineageTag: c5a776bd-9f3d-4ce9-9b78-4eadea267917
 		summarizeBy: sum
 		sourceColumn: google_rating
@@ -169,6 +178,7 @@ table gold_fct_place_snapshot_trajectory
 
 	column review_count_delta
 		dataType: double
+		formatString: #,0
 		lineageTag: 81c7a444-9c97-4795-aa93-985ef0ac8e0c
 		summarizeBy: sum
 		sourceColumn: review_count_delta
@@ -179,6 +189,7 @@ table gold_fct_place_snapshot_trajectory
 
 	column review_daily_velocity
 		dataType: double
+		formatString: 0.00
 		lineageTag: a1f834f6-7ba1-4690-9c18-b830b356fa30
 		summarizeBy: sum
 		sourceColumn: review_daily_velocity
@@ -289,6 +300,7 @@ table gold_fct_place_snapshot_trajectory
 
 	column youtube_views_daily_growth
 		dataType: double
+		formatString: #,0.0
 		lineageTag: b10cad65-e4ff-48d9-8a80-b78c108803e3
 		summarizeBy: sum
 		sourceColumn: youtube_views_daily_growth

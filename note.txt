@@ -1,296 +1,194 @@
-========================================================================================
-TỔNG KẾT HỆ THỐNG VIETNAM TOURISM DATA LAKEHOUSE (TỪ INGESTION ĐẾN POWER BI SERVING)
-Dành cho: Báo cáo Tiến độ với GVHD & Tài liệu Thuyết minh Đồ án Tiểu luận Chuyên ngành
-========================================================================================
+# VIETNAM TOURISM INTELLIGENCE LAKEHOUSE
+## Lộ trình Học máy (Machine Learning) & Phân tích Chuyên sâu Hệ thống 7 Trang Dashboard
 
-----------------------------------------------------------------------------------------
-I. TỔNG QUAN KIẾN TRÚC TOÀN TRÌNH (END-TO-END PIPELINE OVERVIEW)
-----------------------------------------------------------------------------------------
-Hệ thống được thiết kế theo chuẩn Modern Data Lakehouse (Medallion Architecture), tách rời 
-hoàn toàn giữa tầng Lưu trữ (Storage) và tầng Tính toán (Compute), gồm 4 tầng chính:
+> **Quy mô dữ liệu Gold Layer hiện tại (Apache Iceberg / Trino / dbt — đã lọc sạch kênh thiếu nhi/giải trí nhiễu như TonyTV, Thơ Nguyễn):**
+> - **34** tỉnh/thành phố · **7.155** địa điểm du lịch (`gold_obt_place_360_profile`) · **19** danh mục loại hình (`gold_fct_category_tourism_summary`)
+> - **2.694.061** lượt đánh giá Google Maps (Rating gia quyền toàn quốc **4,41/5,00**, Cảm xúc ròng trung bình **78,6/100**)
+> - **22.580** video YouTube duy nhất (`30.545` bản ghi liên kết địa điểm - video từ `11.781` kênh) với **10,60 tỷ** lượt xem & **156.242** bình luận
+> - **374** video TikTok xác thực cho Top 100 điểm đến tiêu biểu với **44,41 triệu** lượt xem & **124.272** lượt lưu địa điểm (*Saves / Collects*)
+> - **186** ô lưới vi khí hậu không gian `0.5° × 0.5°` (Open-Meteo Historical Weather & NASA POWER) -> **85.860** tổ hợp `(địa điểm × 12 tháng)` (`gold_fct_place_seasonality`)
 
-1. TẦNG 1: INGESTION & DATA QUALITY GATEWAY (Crawl & Bronze)
-   - Nguồn dữ liệu: 
-     * OpenStreetMap (OSM) - BỘ LỌC CHẤT LƯỢNG & PHÂN LOẠI 7,155 ĐỊA ĐIỂM (DATA QUALITY GATE):
-       + Master Scope (Toàn quốc): Tổng cộng 7,155 địa điểm cào thô từ OSM trên 34 tỉnh/thành.
-       + Cơ chế kiểm định & phân loại 2 tầng (Two-level Quality Gate):
-         [Tầng 1 - Kỹ thuật & Tọa độ: validation_status]
-           - valid (5,954 điểm): Tọa độ chuẩn xác, nằm trong hải phận/biên giới VN, đầy đủ tên gọi.
-           - review (1,201 điểm): Tọa độ hoặc thông tin hành chính có nghi vấn, cần rà soát lại.
-         [Tầng 2 - Nghiệp vụ Du lịch: tourism_status]
-           - eligible (2,217 điểm ~ 2.2k): Điểm đến du lịch chính thức (danh lam thắng cảnh, di tích 
-             lịch sử, bảo tàng, khu bảo tồn, resort, bãi biển...).
-           - review (4,812 điểm): Tiện ích dân sinh phụ trợ (quán ăn nhỏ, trạm dừng, dịch vụ lân cận).
-           - rejected (126 điểm - Error/Rác): Bị loại bỏ hoàn toàn (cây ATM, trạm xăng, dải phân cách, 
-             gara sửa xe bị gắn tag nhầm trên OSM).
-         [Điều kiện cấp phép cào mạng xã hội: crawl_eligible]
-           - crawl_eligible = (validation_status == 'valid') VÀ (tourism_status == 'eligible')
-             -> Ra đúng 1,763 điểm du lịch cốt lõi an toàn tuyệt đối trên toàn quốc để chạy cào.
-       + Nguyên tắc bảo toàn dữ liệu: Toàn bộ nhãn validation_status, tourism_status và cờ crawl_eligible 
-         đều được GIỮ NGUYÊN 100% trên Silver (silver_places) và Gold (gold_obt_place_360_profile). 
-         Trên Power BI có thể tạo Slicer lọc riêng từng nhóm này để đánh giá chất lượng dữ liệu.
-       + Phạm vi toàn diện hiện tại trong Lakehouse: Đã mở rộng thành công toàn bộ 34 tỉnh/thành với 7,155 địa điểm trên Bronze, Silver (silver_places) và Gold (gold_obt_place_360_profile), bao gồm đầy đủ 1,763 điểm du lịch cốt lõi (crawl_eligible=True) phủ khắp 3 miền Bắc - Trung - Nam.
-     * Google Maps: Ratings & Reviews trải nghiệm thực tế của du khách.
-     * YouTube: Travel Videos & Comments truyền thông số.
-   - Công nghệ: Python, Playwright (Headless Browser), ytscrape, Airflow Ingestion DAGs.
-   - Định dạng lưu trữ: JSON Lines (.jsonl), phân vùng Hive Partitioning:
-     s3://lakehouse/bronze/{dataset}/crawl_date=YYYY-MM-DD/part-*.jsonl
-   - Nguyên tắc: Bronze là bất biến (Immutable & Append-only), giữ nguyên 100% dữ liệu gốc.
-   - Cơ chế bảo vệ: Data Quality Gateway phân luồng dữ liệu hợp lệ vào Bronze chuẩn, 
-     dữ liệu dị thường/thiếu trường bắt buộc bị cô lập vào Quarantine Layer (quarantine/).
+---
 
-2. TẦNG 2: MODELING & DATA CLEANSING (dbt + DuckDB)
-   - Công nghệ: dbt-duckdb, DuckDB in-process columnar vector engine.
-   - Staging Views (stg_*): Làm sạch text, chuẩn hóa encoding tiếng Việt, cast kiểu dữ liệu 
-     (INT, BOOLEAN, UTC Timestamp), sinh metadata dòng dõi (data lineage).
-   - Deduplication Engine: Dùng Window Function gộp các bản sao cũ từ nhiều snapshot crawl, 
-     giữ lại 1 bản ghi mới nhất duy nhất kèm số like/rating cập nhật.
-   - Surrogate Key Hashing: Tự động sinh khóa đại diện MD5 cho các bản ghi không có native ID.
-   - Tầng Silver (10 bảng Fact & Dimension đã làm sạch, đạt chuẩn 3NF/Conformed).
-   - Tầng Gold (6 bảng Data Marts tổng hợp phục vụ phân tích nghiệp vụ, OBT và Aggregations).
-   - Data Testing: 361 bài kiểm thử tự động (unique, not_null, accepted_values, relationships).
+# PHẦN I. DỰ KIẾN PHÁT TRIỂN (MACHINE LEARNING & AI ROADMAP)
 
-3. TẦNG 3: STORAGE & OPEN TABLE FORMAT (Apache Iceberg + MinIO + Lakekeeper)
-   - Lưu trữ vật lý: MinIO Object Storage (tương thích AWS S3 protocol).
-   - Định dạng bảng: Apache Iceberg v2 (Parquet data files + Avro metadata + JSON snapshots).
-   - Catalog quản trị: Lakekeeper REST Catalog (:8181) quản lý schema evolution, snapshot isolation, 
-     time-travel và hỗ trợ ACID transactions.
-   - Writer Engine: PyArrow kết hợp PyIceberg tự động overwrite/upsert snapshot từ DuckDB lên MinIO.
+Dựa trên nền tảng dữ liệu đa phương thức của Lakehouse (Không gian địa lý + Uy tín thực địa Google Maps + Truyền thông xã hội YouTube/TikTok + Khí hậu học 12 tháng), hệ thống dự kiến phát triển 3 trụ cột Học máy (Machine Learning) sau để nâng cấp từ *Descriptive BI* lên *Predictive & Prescriptive Intelligence*:
 
-4. TẦNG 4: SERVING & BI ANALYTICS (Trino + ODBC Bridge + Power BI)
-   - Query Engine: Trino OSS (:8083) - Động cơ truy vấn SQL phân tán hiệu năng cao, đọc trực tiếp 
-     metadata từ Lakekeeper và quét file Parquet trên MinIO thông qua Iceberg connector.
-   - Proxy Bridge: trino-odbc-bridge (:8082) giải mã gói tin JSON từ Starburst ODBC 3.x trên Windows 
-     sang SQL thuần cho Trino OSS, cho phép Power BI kết nối mà không tốn phí bản quyền Enterprise.
-   - BI Dashboard: Power BI Desktop kết nối qua DirectQuery/Import để dựng Dashboard tương tác.
+## 1. Hệ gợi ý Điểm đến Thay thế Tương đồng (Content-based + Semantic Embedding Recommender)
+- **Mục tiêu bài toán:** Giải quyết bài toán quá tải du lịch (*Overtourism*) bằng cách tìm **"Địa điểm có trải nghiệm tương tự nhưng vắng khách hơn và đúng mùa thời tiết đẹp"** (ví dụ: du khách thích khí hậu se lạnh, rừng thông, săn mây như *Đà Lạt* nhưng ngại đông đúc -> hệ thống tự động gợi ý *Măng Đen*, *Tà Xùa* hoặc *Bắc Hà* vào đúng tháng có điểm thời tiết thuận lợi >= 80/100 và mật độ khách thấp).
+- **Phương pháp & Mô hình:**
+  - **Vector hóa ngữ nghĩa đa ngôn ngữ (`multilingual-e5-large` hoặc `BAAI/bge-m3`):** Kết hợp tên địa điểm, mô tả danh mục (`primary_category_name`), đặc trưng địa hình/độ cao (`elevation_m`), cùng văn bản đánh giá thực tế của du khách từ `silver_travel_reviews` và phụ đề/caption từ `silver_youtube_videos`, `silver_tiktok_videos` để sinh vector biểu diễn (768–1024 chiều) cho toàn bộ **7.155 địa điểm**.
+  - **Hybrid Re-ranking (Cosine Similarity + Crowd/Weather Penalty):**
+    $$\text{Score}(A \rightarrow B, m) = \text{CosineSim}(\mathbf{v}_A, \mathbf{v}_B) \times \left(\frac{\text{WeatherScore}_{B,m}}{100}\right) \times \left(1 - \text{CrowdPercentile}_{B,m}\right)$$
+- **Đầu ra tích hợp Lakehouse:** Bảng `gold_ml_similar_less_crowded_places` (Top-5 địa điểm thay thế cho mỗi điểm đến theo từng tháng $m \in [1..12]$), hiển thị trực tiếp trên **Trang 03 (Điểm đến 360°)** và **Trang 06 (Thời tiết & Mùa vụ)**.
 
-----------------------------------------------------------------------------------------
-II. CÁC CƠ CHẾ & KỸ THUẬT XỬ LÝ ĐẶC SẮC (ENGINEERING HIGHLIGHTS)
-----------------------------------------------------------------------------------------
+## 2. Dự báo Sớm Điểm đến Sắp Bùng nổ (Viral Breakout & Lead-Lag Ranking — XGBoost / CatBoost / Random Forest)
+- **Giả thuyết cốt lõi:** Hành vi du lịch hiện đại có độ trễ truyền thông (*Lead-Lag Effect*): một điểm đến thường tăng vọt **lượt lưu (`collects`) và chia sẻ (`shares`) trên TikTok / vlog YouTube trước 1–3 tháng**, sau đó mới chuyển hóa thành **lượng khách ghé thăm thực địa** (phản ánh qua tốc độ tăng review mới trên Google Maps).
+- **Thiết kế bài toán:**
+  - **Phân loại nhị phân (Binary Classification):** Dự báo xác suất $P(\text{Breakout}_{t+1..t+3})$ một địa điểm chuyển trạng thái sang *Rising Star / Leading Hotspot* (tốc độ tăng review 90 ngày tới vượt ngưỡng >= +30%).
+  - **Xếp hạng học máy (Learning-to-Rank — XGBoost Ranker / CatBoost / Random Forest):** Xếp hạng tiềm năng bứt phá cho các địa điểm đang ở nhóm *Steady* hoặc *Emerging*.
+- **Nhóm đặc trưng trễ (Lag & Spatio-Temporal Features):**
+  1. *Tín hiệu ý định mạng xã hội (Social Intent Velocity):* Vận tốc tăng view và lượt lưu TikTok (`total_collects_delta`, `save_rate_pct`), số lượng creator mới đăng bài trong 30/60/90 ngày qua.
+  2. *Độ phủ nội dung dài YouTube:* Số kênh độc lập (`distinct_channel_count`), tốc độ tăng lượt xem hàng ngày (`avg_daily_youtube_view_growth`), mật độ bình luận mới (`new_comments_count`).
+  3. *Đặc trưng không gian địa lý:* Khoảng cách Haversine từ địa điểm tới trung tâm tỉnh lỵ/sân bay gần nhất, mật độ *Leading Hotspot* lân cận trong bán kính 15km (*spillover effect*).
+  4. *Đặc trưng thời tiết tháng tới ($t+1$):* `typical_weather_score`, chênh lệch nhiệt độ và lượng mưa dự kiến từ lưới khí hậu `0.5°` (`gold_fct_place_seasonality`).
+- **Đầu ra tích hợp Lakehouse:** Bảng `gold_ml_breakout_predictions` gồm `breakout_probability_pct` và Top-3 đặc trưng đóng góp lớn nhất (SHAP Values), phục vụ trực tiếp **Trang 07 (Tăng trưởng & Cơ hội)**.
 
-1. CƠ CHẾ CÀO THÔNG MINH & TỰ PHỤC HỒI (INGESTION RESILIENCE):
-   - Freshness Gate: Kiểm tra lần cào cuối (crawled_at_utc). Nếu đã cào trong vòng 14 ngày -> SKIP 
-     ngay lập tức để tiết kiệm tài nguyên.
-   - Watermark Early-Stopping: Khi Playwright cuộn trang Google Maps, gặp 3 bài review cũ liên tiếp 
-     đã có trong database -> dừng cuộn ngay. Chỉ mất 3-5 giây cho mỗi lần cào cập nhật.
-   - Tourism Intent Query: Tự động tạo câu search có chủ đích du lịch ("[Tên điểm] [Tên tỉnh] review") 
-     kèm bộ lọc Negative Keywords chặn 100% MV ca nhạc, remix TikTok, gameshow, hài kịch.
-   - Checkpoint State (Resume from Failure): Ghi nhớ trạng thái cào theo từng ID. Nếu rớt mạng hoặc 
-     tắt máy giữa chừng, lần chạy sau tiếp tục từ điểm bị ngắt, không bao giờ phải cào lại từ đầu.
+## 3. Phân cụm Chân dung Điểm đến Không giám sát Thay thế Luật cứng SQL (Unsupervised Clustering — UMAP + HDBSCAN / K-Means)
+- **Vấn đề của cách tiếp cận cũ:** Phân khúc bằng luật ngưỡng cố định `CASE WHEN` trong SQL (ví dụ: `reviews >= 500`, `youtube_views >= 500.000`) dễ bỏ sót các hình thái địa điểm đặc thù ở vùng ranh giới.
+- **Phương pháp & Mô hình:**
+  - Chuẩn hóa (`RobustScaler` / `QuantileTransformer`) bộ biến đa chiều của **7.155 địa điểm**: uy tín thực tế (`latest_google_rating`, `net_sentiment_score`), quy mô thực địa (`log1p(reviews)`), sức hút truyền thông (`log1p(youtube_views)`, `tiktok_save_rate_pct`), đà tăng trưởng (`recent_review_momentum_pct`) và biên độ dao động mùa vụ (`std(review_share_of_year_pct)`).
+  - Giảm chiều phi tuyến bằng **UMAP** và phân cụm mật độ bằng **HDBSCAN / K-Means** để dữ liệu tự động bộc lộ các cụm chân dung hành vi thực tế:
+    1. **"Nổi trên mạng nhưng trải nghiệm thực tế kém — Overhyped":** Lượt xem YouTube/TikTok rất cao nhưng Rating Google Maps thấp (< 4.0★), tỷ lệ 1★–2★ và cảm xúc tiêu cực tăng nhanh -> cảnh báo truyền thông ảo hoặc quá tải dịch vụ.
+    2. **"Ngọc ẩn chất lượng cao — True Hidden Gems":** Điểm đánh giá >= 4.6★, cảm xúc ròng > 85/100 nhưng độ phủ mạng xã hội cực thấp -> mỏ vàng cho chiến dịch quảng bá địa phương và KOLs.
+    3. **"Du lịch mùa vụ khắt khe — Strict Seasonal Destinations":** Lượng khách và điểm thời tiết tập trung dồn nén vào 2–3 tháng ngắn ngủi trong năm, các tháng còn lại mưa bão hoặc vắng khách -> cần chính sách điều phối hạ tầng theo mùa.
+    4. **"Trụ cột đa nền tảng bền vững — All-Weather Icons":** Duy trì lưu lượng khách và điểm hài lòng cao ổn định quanh năm trên cả Google Maps, YouTube và TikTok.
 
-2. CƠ CHẾ DATA QUALITY GATEWAY & QUARANTINE:
-   - Module `ingestion_storage.py` áp dụng `DatasetSpec` kiểm tra bắt buộc các trường khóa và phạm vi 
-     giá trị trước khi ghi đĩa.
-   - Nếu dữ liệu vi phạm (thiếu trường, sai kiểu): Tự động ghi vào `quarantine/` kèm trường `quality_errors`.
-   - Giúp tầng Bronze luôn đạt độ tin cậy tuyệt đối, không làm ô nhiễm dữ liệu của Silver và Gold.
+---
 
-3. KỸ THUẬT LÀM SẠCH & KHỬ TRÙNG LẶP Ở TẦNG SILVER:
-   - Deduplication Window Function:
-     ROW_NUMBER() OVER (PARTITION BY place_id, comment_key ORDER BY crawled_at_utc DESC)
-     -> Đã lọc bỏ thành công 36,079 dòng trùng lặp của comment YouTube giữa các snapshot crawl cũ.
-   - Tự sinh khóa thay thế:
-     MD5(CONCAT_WS('||', video_id, COALESCE(author, ''), COALESCE(comment_text, '')))
-     -> Giúp 237k comment lịch sử không có ID từ API vẫn có khóa định danh duy nhất để join dữ liệu.
-   - Tỷ lệ thiếu dữ liệu: 0 dòng bị loại bỏ do thiếu thông tin (filtered_null_count = 0).
+# PHẦN II. PHÂN TÍCH DỮ LIỆU, GIẢI THÍCH CHỈ SỐ (LINEAGE & CÔNG THỨC) VÀ INSIGHT 7 TRANG DASHBOARD
 
-4. CƠ CHẾ BẢO VỆ GIAO DỊCH TRÊN MINIO & ICEBERG:
-   - Path-Style Access: Thiết lập `s3.path-style-access: true` để PyIceberg tương thích hoàn toàn MinIO.
-   - Transient Retry Loop: Bọc cơ chế thử lại (3 lần, cách nhau 3s) khi PyIceberg overwrite bảng. 
-     Tránh hiện tượng AccessDenied/403 tạm thời trong vài giây MinIO thực hiện IAM refresh ngầm.
+Kiến trúc mô hình ngữ nghĩa (Semantic Model) trên Power BI tuân thủ mô hình **Star Schema xoay quanh trục Hồ sơ 360° (`gold_obt_place_360_profile`)** kết nối `1-N` với các bảng Fact chuyên sâu theo từng độ mịn (*grain*), không nối chéo Fact-to-Fact để đảm bảo tính chính xác tuyệt đối của DAX.
 
-----------------------------------------------------------------------------------------
-III. CÁC KHÓ KHĂN / SỰ CỐ ĐÃ GẶP & QUY TRÌNH ĐỐI PHÓ (POST-MORTEM & RESOLUTION)
-----------------------------------------------------------------------------------------
+---
 
-SỰ CỐ 1: Airflow Webserver bị Crash / Restart liên tục mỗi khi chạy `docker compose up -d`
-- Triệu chứng: Scheduler và MinIO lên bình thường, nhưng Webserver (cổng 8080) bị un-healthy hoặc crash. 
-  Phải đợi lâu và restart lần 2 mới vào được.
-- Nguyên nhân gốc rễ: 
-  1. Máy tính dùng chip i3 (2 cores vật lý). Mặc định Airflow cấu hình 4 Gunicorn workers, dẫn đến 
-     nghẽn CPU khi khởi động đồng thời nhiều container.
-  2. Timeout mặc định của Gunicorn (120s) và DAG import timeout (30s) quá ngắn. Khi scheduler parse các 
-     file DAG có import thư viện nặng, Airflow coi như worker bị treo và kill tiến trình liên tục.
-- Quy trình đối phó & Giải pháp triệt để:
-  1. Trong `docker-compose.yml`: Hạ `AIRFLOW__WEBSERVER__WORKERS: 2`, tăng `WEB_SERVER_WORKER_TIMEOUT: 300s`, 
-     tăng `DAGBAG_IMPORT_TIMEOUT: 120s`, tăng `start_period: 180s`.
-  2. Trong DAG `dag_crawl_social_historical_data.py`: Chuyển lệnh import thư viện nặng (build_crawl_plan) 
-     vào bên trong hàm thực thi của PythonOperator (Lazy Import). Kết quả: Webserver khởi động êm ru 100%.
+## TRANG 01: TỔNG QUAN DU LỊCH QUỐC GIA (`01 Tổng quan`)
+**Câu hỏi nghiệp vụ:** *Quy mô toàn cảnh tài nguyên du lịch số Việt Nam hiện lớn đến đâu? Tỉnh thành nào, nhóm loại hình nào và phân khúc nào đang chiếm lĩnh thị trường?*
 
-SỰ CỐ 2: Task cào YouTube Videos báo đỏ (FAIL) dù tỷ lệ thành công đạt > 98%
-- Triệu chứng: Task cào được 212/216 địa điểm (tỷ lệ 98.1%), nhưng Airflow task vẫn bị gán FAIL với lỗi 
-  `RuntimeError: YouTube videos had 4 failed places`.
-- Nguyên nhân: Code áp dụng logic "Fail-Fast" quá cứng nhắc (`if report["failed"]: raise RuntimeError`). 
-  Trong thực tế Web Crawling, việc vài địa điểm bị nhà mạng chặn IP hoặc không tìm thấy là bình thường.
-- Quy trình đối phó & Giải pháp:
-  Chuyển sang cơ chế **Graceful Partial Failure**: Chỉ raise Exception khi thất bại 100% 
-  (`failed_count > 0 and success_count == 0`). Nếu vẫn có dữ liệu thành công (>98%), hệ thống ghi log 
-  WARNING và cho phép luồng tiếp tục chảy downstream sang Silver/Gold.
+### 1.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập gốc (Bronze -> Silver -> Gold) | Công thức tính toán (dbt SQL / DAX) |
+| :--- | :--- | :--- | :--- |
+| **Tổng điểm đến** | **7.155** | Danh mục POI chuẩn hóa từ OpenStreetMap / Overture Maps & Google Maps -> `silver_places` -> `gold_obt_place_360_profile` | `COUNTROWS('gold_obt_place_360_profile')` (mỗi `place_id` duy nhất 1 dòng, đồng bộ 1-1 với `silver_place_temporal_coverage`). |
+| **Tỉnh / Thành phố** | **34** | Danh mục địa giới hành chính Việt Nam sau sắp xếp/sáp nhập -> `silver_provinces` -> `gold_fct_province_tourism_summary` | `DISTINCTCOUNT('gold_fct_province_tourism_summary'[province_id])`. |
+| **Điểm đánh giá gia quyền** | **4,41 / 5,00** | Snapshot thẻ tổng quan Google Maps (`google_rating`, `google_review_count`) -> `silver_google_maps_rating_snapshots` | Trung bình có trọng số theo tổng số lượt đánh giá: $\frac{\sum (\text{Rating}_i \times \text{ReviewCount}_i)}{\sum \text{ReviewCount}_i}$. Tránh sai lệch khi một điểm nhỏ có 2 review 5.0★ kéo lệch trung bình cộng đơn thuần (`4,45`). |
+| **Lượt xem YouTube** | **10,59 Tỷ** | YouTube Data / Search Crawler theo từ khóa địa danh + tỉnh (đã loại bỏ kênh thiếu nhi/giải trí nhiễu) -> `silver_youtube_videos` -> cộng dồn về `gold_obt_place_360_profile` | `SUM('gold_obt_place_360_profile'[total_youtube_views])` — tổng lượt xem lũy kế các video du lịch gắn với 7.155 địa điểm. |
+| **Lượt xem TikTok** | **44,41 Triệu** | TikTok Crawler cho chiến dịch Top 100 điểm đến nổi bật (`374` video đã lọc khớp địa danh) -> `silver_tiktok_videos` | `SUM('gold_obt_place_360_profile'[total_tiktok_views])`. |
+| **Phân khúc phát triển (`place_development_stage`)** | 6 nhóm | Phân loại tự động trong `gold_obt_place_360_profile.sql` dựa trên độ phủ dữ liệu, ngưỡng 500 reviews / 500K YT views, xu hướng điểm số (`±0.05★`) và đà tăng review 90 ngày (`+20%` / `-30%`) | - *Phát triển ổn định (Steady):* 2.863 điểm (40,0%)<br>- *Điểm đến định hình (Established):* 2.183 điểm (30,5%)<br>- *Mới nổi / Ít dữ liệu (Emerging):* 1.016 điểm (14,2%)<br>- *Hạ nhiệt / Rủi ro (Cooling/At Risk):* 530 điểm (7,4%)<br>- *Ngôi sao đang lên (Rising Star):* 380 điểm (5,3%)<br>- *Điểm đến dẫn đầu (Leading Hotspot):* 183 điểm (2,6%) |
+| **Hạng phổ biến quốc gia (`national_popularity_rank`)** | `1 .. 7.155` | Tính bằng hàm cửa sổ `ROW_NUMBER()` trong `gold_obt_place_360_profile` | Sắp xếp giảm dần theo `COALESCE(latest_google_review_count, crawled_review_count, 0)`, sau đó đến `total_youtube_views DESC`. |
 
-SỰ CỐ 3: Bình luận YouTube đẩy vào Bronze chỉ có 22 dòng, hơn 235,000 dòng bị kẹt ở Quarantine
-- Triệu chứng: Bạn cùng nhóm kiểm tra thấy Bronze chỉ có đúng 22 bình luận, nghi ngờ dữ liệu cào bị lỗi. 
-  Trong khi thư mục `quarantine/` chứa tới hơn 234k dòng.
-- Nguyên nhân gốc rễ (2 nguyên nhân kết hợp):
-  1. Trong code cào `job_youtube_comments.py` có dòng lệnh:
-     `record["crawled_at_utc"] = record.pop("crawled_at", "")`
-     Vì dict trả về có key `crawled_at_utc` chứ không có `crawled_at`, hàm `.pop()` lấy giá trị mặc định `""`. 
-     Lệnh này vô tình XÓA SẠCH timestamp vừa cào thành chuỗi rỗng!
-  2. File dữ liệu lịch sử gốc `youtube_comments.csv` (237k dòng) chỉ có đúng 22 dòng đầu tiên là có điền 
-     timestamp, còn 237,821 dòng còn lại bị để trống cột `crawled_at_utc` từ lúc merge ban đầu.
-  -> Cả dữ liệu mới và cũ đều bị Data Quality Gateway chặn lại vì thiếu `crawled_at_utc` bắt buộc.
-  3. Lệnh ghi Bronze Writer bị đặt bên trong vòng lặp `for` dưới điều kiện `if remaining == 0:`. Khi có 
-     video bị skip, `remaining` không về 0 khiến dữ liệu mới cào trong RAM không bao giờ được flush xuống đĩa.
-- Quy trình đối phó & Giải pháp triệt để:
-  1. Sửa code `job_youtube_comments.py`: Giữ nguyên timestamp crawler sinh ra, bổ sung fallback an toàn 
-     `record.get("crawled_at_utc") or record.pop("crawled_at", None) or utcnow()`.
-  2. Đưa lệnh ghi `bronze_comments.write()` ra ngoài vòng lặp để đảm bảo luôn ghi buffer khi thoát loop.
-  3. Viết script `rescue_quarantine_comments.py`: Điền bổ sung timestamp mặc định `2026-08-30` cho dữ liệu lịch 
-     sử, thẩm định lại chất lượng và giải cứu thành công **239,072 bình luận** về Bronze chuẩn trên MinIO S3. 
-     Dọn sạch hoàn toàn thư mục quarantine.
+### 1.2. Phân tích Visual & Insight cốt lõi
+- **Sự tập trung theo quy luật Pareto (80/20):** Nhóm **Điểm đến định hình (2.183 điểm — 30,5%)** và **Điểm đến dẫn đầu (183 điểm — 2,6%)** tuy chỉ chiếm **33,1%** tổng số lượng địa điểm nhưng nắm giữ tới **2,22 triệu / 2,69 triệu lượt đánh giá Google Maps (82,4%)** và **9,06 tỷ / 10,59 tỷ lượt xem YouTube (85,5%)**.
+- **Cơ cấu tài nguyên du lịch:** Hai nhóm chiếm số lượng áp đảo nhất toàn quốc là **Vui chơi giải trí (`recreation`: 1.667 điểm — 23,3%)** và **Danh lam thiên nhiên (`natural`: 1.490 điểm — 20,8%)**, tiếp theo là Loại hình tham quan khác (`18,4%`), Văn hóa - Nghệ thuật (`14,8%`), Di sản - Lịch sử (`13,8%`) và Cảnh quan - Thắng cảnh (`8,9%`).
+- **Đầu tàu hút khách thực địa:** Các điểm đến đứng đầu toàn quốc về quy mô đánh giá trên Google Maps là *Sun World Ba Na Hills* (Đà Nẵng — `71.620` reviews, `4,5★`), *Dinh Độc Lập* (TP.HCM — `48.125` reviews, `4,5★`), *Bảo tàng Chứng tích Chiến tranh* (TP.HCM — `41.388` reviews, `4,5★`) và *Thảo Cầm Viên Sài Gòn* (`36.597` reviews, `4,3★`).
 
-SỰ CỐ 4: Gặp lỗi `PermissionError: Access Denied` khi PyIceberg ghi bảng lên MinIO
-- Triệu chứng: Khi chạy task `write_silver_iceberg`, ghi được 5 bảng đầu tiên thì đến bảng tiếp theo bị lỗi 
-  Access Denied từ MinIO.
-- Nguyên nhân: MinIO thực hiện làm mới IAM định kỳ ngầm (`IAM refresh took 9.65s`). Khi PyIceberg dùng thread 
-  pool ghi đồng thời các file parquet và manifest trong đúng khoảnh khắc này, MinIO trả về lỗi 403 tạm thời.
-- Quy trình đối phó & Giải pháp:
-  1. Bổ sung `"s3.path-style-access": "true"` vào hàm khởi tạo Catalog trong `iceberg/catalog.py`.
-  2. Thêm khối `try...except` retry 3 lần kèm `time.sleep(3)` trong `iceberg/writer.py`. Khi gặp lỗi gián đoạn 
-     tạm thời, writer tự động chờ 3 giây và ghi lại thành công 100% ở lần thử thứ hai.
+---
 
-----------------------------------------------------------------------------------------
-IV. KẾ HOẠCH PHÂN TÍCH LỚP GOLD & THIẾT KẾ DASHBOARD POWER BI
-----------------------------------------------------------------------------------------
+## TRANG 02: PHÂN TÍCH NĂNG LỰC 34 TỈNH THÀNH (`02 Tỉnh thành`)
+**Câu hỏi nghiệp vụ:** *Năng lực cạnh tranh du lịch giữa 34 tỉnh/thành khác nhau ra sao khi đặt lên bàn cân Chất lượng trải nghiệm (Rating) vs Quy mô thu hút khách (Reviews & YouTube Views)?*
 
-1. PHÂN TÍCH CHUYÊN SÂU CẤU TRÚC 6 BẢNG DATA MARTS TẦNG GOLD (HOÀN THIỆN 100% TRÊN ICEBERG):
+### 2.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập & Bảng Gold | Công thức tính toán |
+| :--- | :--- | :--- | :--- |
+| **Điểm đến có tương tác (`Province Active Places`)** | **6.972 / 7.155** (97,4%) | Tổng hợp từ `gold_obt_place_360_profile` lên `gold_fct_province_tourism_summary` | Đếm số địa điểm có `crawled_review_count > 0` HOẶC `youtube_video_count > 0` HOẶC `latest_google_review_count > 0`. |
+| **Điểm đến dẫn đầu (`Province Hotspots`)** | **183** | `gold_fct_province_tourism_summary` | Tổng số địa điểm thuộc phân khúc `Leading Hotspot` trên địa bàn tỉnh. |
+| **Ngôi sao đang lên (`Province Rising Stars`)** | **380** | `gold_fct_province_tourism_summary` | Tổng số địa điểm thuộc phân khúc `Rising Star` của tỉnh. |
+| **Rating gia quyền cấp tỉnh (`province_weighted_avg_rating`)** | `4,28 .. 4,70` | `gold_fct_province_tourism_summary` | Trung bình điểm Google Maps của mọi địa điểm trong tỉnh, lấy trọng số là số lượng review của từng địa điểm. |
+| **Hạng du lịch quốc gia (`national_tourism_rank`)** | `1 .. 34` | `gold_fct_province_tourism_summary` | Xếp hạng từ 1 đến 34 dựa trên tổng quy mô đánh giá Google Maps cộng dồn và tổng lượt xem YouTube toàn tỉnh. |
+| **Địa danh đầu tàu (`top_place_name_by_views`)** | 1 địa danh / tỉnh | `gold_fct_province_tourism_summary` | Địa điểm đứng số 1 của mỗi tỉnh theo `total_youtube_views DESC` (`QUALIFY ROW_NUMBER() = 1`). |
 
-   A. gold_obt_place_360_profile (1,741 dòng, 53 cột - One Big Table trung tâm):
-      - Grain: 1 dòng / 1 địa điểm du lịch (place_id).
-      - Mục đích: Bảng phẳng tổng thể tích hợp toàn cảnh uy tín và sức hút của từng địa điểm.
-      - Cụm Uy tín & Cảm xúc:
-        + latest_google_rating, latest_google_review_count: Rating và tổng review hiện tại.
-        + rating_5_pct -> rating_1_pct: Cơ cấu % phân bố sao đánh giá (1★ đến 5★).
-        + net_sentiment_score = (%5★ + %4★) - (%2★ + %1★): Điểm cảm xúc du khách.
-      - Cụm Động lượng Đánh giá (Review Momentum):
-        + reviews_last_90d_count vs reviews_prev_90d_count: Lượng review 90 ngày gần nhất so với 90 ngày trước.
-        + recent_review_momentum_pct: Tốc độ bứt phá đánh giá gần đây (báo hiệu điểm đang hot hay nguội dần).
-      - Cụm Sức hút Mạng xã hội (YouTube Buzz):
-        + total_youtube_views, youtube_video_count, distinct_channel_count: Quy mô truyền thông.
-        + top_video_id, top_video_title: Video đại diện có lượt xem lớn nhất về địa điểm.
-      - Cụm Phân loại Vòng đời Phát triển (place_development_stage):
-        + Tự động gắn nhãn 5 giai đoạn: 'Established Destination' (Đại thụ uy tín), 'Rising Star' (Ngôi sao đang lên), 
-          'Steady Destination' (Ổn định), 'Cooling / At Risk' (Có dấu hiệu giảm sút/rủi ro), 'Emerging / Low Data' (Mới nổi).
+### 2.2. Phân tích Visual & Insight cốt lõi
+- **3 cực trung tâm quy mô lớn nhất nước:** **TP. Hồ Chí Minh** dẫn đầu toàn quốc (Hạng 1: `880` điểm đến, `684.168` reviews, `954,4 triệu` YT views, `45` Rising Stars), theo sau là **Đà Nẵng** (Hạng 2: `532` điểm đến, `486.369` reviews, dẫn đầu cả nước về số lượng *Ngôi sao đang lên* với **55 Rising Stars**) và **Hà Nội** (Hạng 3: `658` điểm đến, `249.770` reviews, `1,08 tỷ` YT views).
+- **Phân hóa trên biểu đồ Scatter (Chất lượng vs Quy mô):**
+  - *Nhóm Chất lượng trải nghiệm & Truyền thông Di sản - Sinh thái đỉnh cao (Rating gia quyền > 4.60★):* **Ninh Bình** (`4,70★`, cảm xúc ròng `82,6`) và **Quảng Trị** (`4,64★`, cảm xúc ròng `84,2`, sở hữu tới **25 Leading Hotspots** và vươn lên **dẫn đầu cả nước về độ phủ YouTube với 1,11 tỷ lượt xem** nhờ hệ thống kỳ quan hang động Sơn Đoòng – Phong Nha – Quảng Trị thu hút các kênh phim tài liệu quốc tế).
+  - *Nhóm Thủ phủ văn hóa - tâm linh miền Tây:* Sau khi loại bỏ nhiễu từ kênh thiếu nhi `TonyTV` gắn nhầm từ khóa `"Công viên"`, **An Giang** trở về đúng giá trị truyền thông thực chất là **466,2 triệu lượt xem YouTube** (`443` điểm đến, `4,45★`, Hạng 5 toàn quốc).
+  - *Nhóm Đô thị/Cao nguyên đông khách nhưng cần kiểm soát chất lượng:* **Lâm Đồng** (`4,32★`, cảm xúc `75,4`) và **Cần Thơ** (`4,28★`, cảm xúc `76,4`) có quy mô review lớn nhưng điểm hài lòng thấp hơn mặt bằng chung (`4,41★`), phản ánh áp lực hạ tầng và kỳ vọng khắt khe của du khách tại các điểm nóng lâu năm.
 
-   B. gold_fct_place_monthly_growth (59,359 dòng, 29 cột - Fact Chuỗi thời gian theo tháng):
-      - Grain: 1 dòng / (place_id, activity_month).
-      - Mục đích: Giám sát xu hướng dài hạn, tính mùa vụ (seasonality) và chu kỳ đón khách qua từng tháng/năm.
-      - Các chỉ số cốt lõi:
-        + new_reviews_count, rated_reviews_count: Số lượt khách đánh giá phát sinh mới trong tháng.
-        + monthly_avg_review_rating: Điểm đánh giá trung bình riêng trong tháng (đo lường chất lượng dịch vụ mùa cao điểm).
-        + new_videos_published_count, new_videos_current_views_sum: Số video mới ra lò và lượng view mang lại.
-        + mom_reviews_growth_pct: Tăng trưởng review so với tháng liền kề trước đó (Month-over-Month %).
-        + rolling_3m_reviews_avg: Trung bình trượt 3 tháng (3-Month Moving Average) giúp khử nhiễu ngắn hạn.
-        + cumulative_reviews_count, cumulative_videos_count: Số lũy kế theo thời gian.
+---
 
-   C. gold_fct_youtube_video_performance (35,315 dòng, 26 cột - Fact Hiệu suất Video):
-      - Grain: 1 dòng / 1 video YouTube (place_video_id = place_id + video_id).
-      - Mục đích: Đo lường mức độ viral và sức ảnh hưởng của cộng đồng Travel Vlogger/KOLs đối với địa điểm.
-      - Các chỉ số cốt lõi:
-        + channel_name, video_title, published_date, duration_seconds: Thuộc tính nội dung.
-        + latest_views, crawled_comment_count: Quy mô tiếp cận và lượng thảo luận của khán giả.
-        + avg_daily_views_since_publish: Tốc độ tăng view trung bình mỗi ngày từ khi video xuất bản.
-        + snapshot_daily_view_growth: Vận tốc tăng view giữa các lần cào liên tiếp (đo độ viral tức thì).
-        + place_video_view_rank: Thứ hạng video có lượt xem lớn nhất của từng địa điểm (Top 1, Top 2, Top 3...).
+## TRANG 03: HỒ SƠ & ĐỊNH VỊ ĐIỂM ĐẾN 360° (`03 Điểm đến 360°`)
+**Câu hỏi nghiệp vụ:** *Mỗi địa điểm đang đứng ở đâu trên ma trận Độ phủ truyền thông vs Chất lượng thực tế? Có bao nhiêu "Ngọc ẩn" (Hidden Gems) chất lượng rất tốt nhưng chưa được truyền thông khai thác?*
 
-   D. gold_fct_place_snapshot_trajectory (8,581 dòng, 33 cột - Fact Quỹ đạo Snapshot):
-      - Grain: 1 dòng / (place_id, snapshot_date).
-      - Mục đích: Giám sát độ ổn định dịch vụ theo thời gian thực giữa các mốc cào dữ liệu, cảnh báo sớm khủng hoảng.
-      - Các chỉ số cốt lõi:
-        + google_rating vs prev_google_rating -> rating_delta: Mức độ biến động điểm số giữa 2 đợt kiểm tra.
-        + google_review_count vs prev_google_review_count -> review_count_delta: Số review tăng thêm.
-        + review_daily_velocity: Vận tốc review/ngày (phát hiện hiện tượng 'bão review' - Review Bombing).
-        + youtube_views_daily_growth: Tốc độ tăng view YouTube tương ứng giữa các snapshot.
+### 3.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập & Bảng Gold | Công thức tính toán |
+| :--- | :--- | :--- | :--- |
+| **Điểm đến dẫn đầu / Ngôi sao đang lên** | **183** / **380** | `gold_obt_place_360_profile` | Đếm số dòng có `place_development_stage = "Leading Hotspot"` và `"Rising Star"`. |
+| **Ngọc ẩn chất lượng cao (`Hidden Gems`)** | **1.770** (24,7%) | Measure DAX trên `gold_obt_place_360_profile` | Địa điểm có chất lượng thực tế cao (`latest_google_rating >= 4.35★`) nhưng độ phủ truyền thông còn thấp (`total_youtube_views < 50.000`). |
+| **Điểm cảm xúc ròng TB (`Net Sentiment`)** | **78,6 / 100** | Phân phối sao Google Maps / review thu thập -> `gold_obt_place_360_profile` | $\frac{(N_{5\star} + N_{4\star}) - (N_{1\star} + N_{2\star})}{N_{\text{total}}} \times 100$ (thang điểm từ `-100` đến `+100`, tương tự chỉ số NPS). |
+| **Độ phủ truyền thông `Media Score` (Trục X)** | `0,00 .. 9,5+` | Measure DAX trên `gold_obt_place_360_profile` | $\log_{10}(1 + \sum \text{total\_youtube\_views})$. Dùng thang logarit cơ số 10 để nén dải lượt xem chênh lệch từ `0` đến hàng trăm triệu view về trục `0–10` trực quan trên Scatter Plot. |
+| **Vị thế truyền thông đa nền tảng (`cross_platform_quadrant_vi`)** | 4 góc phần tư | Calculated Column DAX trên `gold_obt_place_360_profile` (ngưỡng chuẩn `50.000` views mỗi nền tảng) | 1. *Ngôi sao Đa nền tảng* (`YT >= 50K` & `TikTok >= 50K`): **34** điểm<br>2. *Bùng nổ TikTok* (`YT < 50K` & `TikTok >= 50K`): **29** điểm<br>3. *Ưu thế YouTube* (`YT >= 50K` & `TikTok < 50K`): **4.118** điểm (57,6%)<br>4. *Chưa khai thác MXH* (cả hai `< 50K`): **2.974** điểm (41,6%) |
 
-   E. gold_fct_province_tourism_summary (34 dòng, 30 cột - Fact Tổng hợp 34 Tỉnh/Thành):
-      - Grain: 1 dòng / 1 tỉnh, thành phố (province_id).
-      - Mục đích: Báo cáo vĩ mô (Macro Level) phục vụ so sánh năng lực cạnh tranh du lịch giữa các tỉnh/thành cả nước.
-      - Các chỉ số cốt lõi:
-        + total_places_count, active_places_count: Quy mô tài nguyên du lịch của tỉnh.
-        + province_weighted_avg_rating: Điểm rating bình quân có trọng số (weighted by review count) giúp phản ánh 
-          chính xác độ hài lòng, không bị lệch bởi các điểm ít review.
-        + province_net_sentiment_score: Chỉ số hài lòng ròng toàn tỉnh.
-        + total_youtube_views, avg_views_per_place: Mức độ phủ sóng truyền thông số.
-        + top_place_name_by_views, top_place_name_by_reviews: Điểm du lịch biểu tượng 'đầu tàu' của tỉnh.
-        + national_tourism_rank: Thứ hạng cạnh tranh du lịch toàn quốc.
+### 3.2. Phân tích Visual & Insight cốt lõi
+- **Kho báu 1.770 "Ngọc ẩn" (Hidden Gems):** Gần **1/4 tổng số địa điểm toàn quốc (1.770 điểm)** đã được du khách thực địa kiểm chứng chất lượng rất tốt (`>= 4.35★`) nhưng chưa chạm mốc `50.000` lượt xem YouTube. Đây là danh sách mục tiêu lý tưởng cho các Sở Du lịch và Travel Blogger khai thác nội dung mới thay vì lặp lại các điểm đến đã bão hòa.
+- **Khoảng trống chuyển đổi từ YouTube sang TikTok:** Trong khi **57,6% địa điểm (4.118 điểm)** đã có độ phủ tốt trên YouTube (`>= 50K` views), phần lớn vẫn phụ thuộc vào vlog dài truyền thống; ngay cả trong Top 100 điểm đến được quét sâu TikTok, có **29 địa điểm bùng nổ mạnh trên TikTok dù YouTube thấp**, chứng minh TikTok có khả năng tạo sóng độc lập cho các điểm check-in thị giác mới.
 
-   F. gold_fct_category_tourism_summary (19 dòng, 21 cột - Fact Thống kê Loại hình Du lịch):
-      - Grain: 1 dòng / 1 thể loại du lịch (category_id: Bãi biển, Thác nước, Di tích lịch sử, Bảo tàng, Resort...).
-      - Mục đích: Phân tích thị hiếu du khách: Loại hình nào đang được yêu thích nhất? Loại hình nào đang hút view YouTube?
-      - Các chỉ số cốt lõi:
-        + name_vi, total_places_count: Tên và quy mô số lượng điểm thuộc thể loại.
-        + category_weighted_avg_rating, category_net_sentiment_score: Đánh giá chất lượng trải nghiệm của thể loại.
-        + total_youtube_views, avg_views_per_place: Sức hút truyền thông của loại hình.
-        + category_popularity_rank: Xếp hạng mức độ ưa chuộng của du khách.
+---
 
-   G. MÔ HÌNH DỮ LIỆU KHI KẾT NỐI VÀO POWER BI (STAR SCHEMA):
-      - Bảng trung tâm (Dimension/Master Table): gold_obt_place_360_profile (place_id làm khóa chính).
-      - Các bảng Fact nhánh liên kết quan hệ 1 - Nhiều (1:*):
-        * gold_obt_place_360_profile (1) ---> (*) gold_fct_place_monthly_growth (qua place_id).
-        * gold_obt_place_360_profile (1) ---> (*) gold_fct_youtube_video_performance (qua place_id).
-        * gold_obt_place_360_profile (1) ---> (*) gold_fct_place_snapshot_trajectory (qua place_id).
-      - Hai bảng tổng hợp cấp cao độc lập làm KPI Cards & Tổng quan vĩ mô:
-        * gold_fct_province_tourism_summary (Bản đồ & So sánh 34 tỉnh/thành).
-        * gold_fct_category_tourism_summary (Cơ cấu 19 loại hình du lịch).
+## TRANG 04: UY TÍN ĐIỂM ĐẾN & CẢM XÚC DU KHÁCH (`04 Uy tín & Cảm xúc`)
+**Câu hỏi nghiệp vụ:** *Du khách hài lòng hay phàn nàn ở nhóm loại hình nào nhất? Chất lượng cảm xúc biến chuyển ra sao qua các năm và những địa điểm nào đang có dấu hiệu tụt giảm uy tín?*
 
+### 4.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập & Bảng Gold | Công thức tính toán |
+| :--- | :--- | :--- | :--- |
+| **Tỷ lệ 1★ – 5★ (`rating_1_pct` .. `rating_5_pct`)** | TB 5★: `~68%`<br>TB 1★: `~4,2%` | Biểu đồ thanh phân bố sao trên Google Maps (`rating_5_count` .. `rating_1_count`) -> `silver_google_maps_rating_snapshots` | `rating_k_count * 100.0 / rating_distribution_total` cho từng mức sao $k \in \{1..5\}$. |
+| **Đánh giá 90 ngày gần nhất (`Reviews 90d`)** | **15.002** | Văn bản review chi tiết thu thập từ Google Maps -> `silver_travel_reviews` | Đếm số review có `review_date > as_of_date - INTERVAL 90 DAY` đối chiếu theo mốc thu thập từng địa điểm (`silver_place_temporal_coverage`). |
+| **Địa điểm có xu hướng giảm điểm (`Declining Rating Places`)** | **130** | Đối chiếu nhiều kỳ snapshot trong `gold_obt_place_360_profile` | Đếm các địa điểm có từ 2 kỳ snapshot trở lên và độ lệch `total_rating_delta = latest_rating - first_rating <= -0.05★`. (Ngoài ra có **128** điểm đang tăng điểm `>= +0.05★` và **705** điểm giữ ổn định). |
+| **Rating gia quyền 19 danh mục (`Category Rating`)** | `4,24 .. 4,54` | `gold_fct_category_tourism_summary` | Trung bình điểm đánh giá có trọng số lượng review cho từng danh mục trong 19 danh mục chi tiết (`name_vi`). |
+| **Diễn biến cảm xúc theo năm (`Positive / Neutral / Negative`)** | `64.284` Tích cực<br>`4.981` Trung lập<br>`4.803` Tiêu cực | `gold_fct_place_monthly_growth` (tổng hợp từ `74.068` review có ngày tháng chi tiết) | - *Tích cực:* `rating >= 4★` (chiếm **86,8%**)<br>- *Trung lập:* `rating = 3★` (**6,7%**) <br>- *Tiêu cực:* `rating <= 2★` (**6,5%**). |
 
-2. THIẾT KẾ BỘ DASHBOARD POWER BI 3 TRANG:
+### 4.2. Phân tích Visual & Insight cốt lõi
+- **Di sản & Thiên nhiên hùng vĩ dẫn đầu sự hài lòng; Du lịch Biển & Vui chơi giải trí chịu nhiều phàn nàn nhất:**
+  - Trên biểu đồ 100% Stacked Bar và bảng 19 danh mục: nhóm **Di sản - Lịch sử (`4,53★`, cảm xúc ròng `82,5`, chỉ `3,1%` 1★)** và **Cảnh quan - Thắng cảnh (`4,50★`, cảm xúc `82,7`)** đạt mức hài lòng cao nhất; cụ thể các danh mục *Phòng trưng bày (`4,53★`)*, *Hang động (`4,53★`)*, *Di chỉ khảo cổ (`4,52★`)* và *Núi (`4,50★`)* rất ít review tiêu cực.
+  - Ngược lại, nhóm **Vui chơi giải trí (`recreation`: `4,36★`, cảm xúc `75,1`)**, đặc biệt là danh mục **Biển (`4,24★`)**, **Công viên nước (`4,29★`, cảm xúc `69,1`)** và **Công viên chủ đề (`4,41★`, cảm xúc `69,5`)** có tỷ lệ đánh giá 1★–2★ cao nhất do nhạy cảm với tình trạng đông đúc mùa cao điểm, giá vé dịch vụ, vệ sinh và thời tiết.
+- **Sự phục hồi mạnh mẽ hậu đại dịch:** Lượng đánh giá thu thập có mốc thời gian tăng trưởng liên tục từ đáy năm 2021 (`1.914` reviews) lên `5.342` (2024), `13.136` (2025) và đạt `39.822` (2026), đồng thời điểm trung bình duy trì ở ngưỡng rất tích cực `4,49★ – 4,53★`.
+- **Cảnh báo sớm quản trị chất lượng:** Hệ thống khoanh vùng chính xác **130 địa điểm đang trên đà giảm điểm (`total_rating_delta <= -0.05★`)**, giúp nhà quản lý can thiệp kịp thời trước khi điểm rơi xuống vùng khủng hoảng `< 3.5★`.
 
-   TRANG 1: EXECUTIVE TOURISM OVERVIEW (Bức tranh Toàn cảnh Du lịch 34 Tỉnh/Thành)
-   - Đối tượng: Cơ quan Quản lý Du lịch, Lãnh đạo Sở, Doanh nghiệp lữ hành lớn.
-   - Visuals chính:
-     * KPI Cards: 1,741 địa điểm du lịch, 75.7k đánh giá thực tế, 203k bình luận, điểm rating TB toàn quốc (4.38★).
-     * Choropleth Map: Bản đồ nhiệt Việt Nam tô màu 34 tỉnh theo điểm số và dung lượng khách.
-     * Bar Chart: Bảng xếp hạng Top 10 tỉnh có chỉ số cạnh tranh du lịch cao nhất (national_tourism_rank).
-     * Treemap: Tỷ trọng phân bổ điểm đến theo nhóm ngành (Di tích, Danh thắng, Ẩm thực, Resort).
+---
 
-   TRANG 2: PLACE 360° EXPLORER & MA TRẬN 4 GÓC PHẦN TƯ (Chẩn đoán Điểm đến)
-   - Mục tiêu: Định vị điểm đến kết hợp giữa "Truyền thông số" và "Trải nghiệm thực tế".
-   - Visuals chính:
-     * Scatter Plot 4 Quadrants:
-       - Trục X: Lượt xem YouTube (Mức độ truyền thông).
-       - Trục Y: Điểm Google Rating (Mức độ hài lòng thực tế).
-       - Nhóm "Ngọc ẩn" (Hidden Gems): Rating > 4.7★ nhưng view thấp -> Cần đẩy mạnh xúc tiến quảng bá.
-       - Nhóm "Bẫy truyền thông" (Tourist Traps / Overhyped): Triệu view nhưng Rating < 4.0★ -> Cảnh báo 
-         chất lượng dịch vụ xuống cấp, nguy cơ du khách thất vọng.
-       - Nhóm "Điểm sáng dẫn đầu" (Leading Hotspots): Triệu view và Rating cao (Đèo Hải Vân, Phố cổ Hội An...).
-     * Line Chart: Xu hướng biến động rating và review theo tháng (gold_fct_place_monthly_growth) để phát 
-       hiện hiện tượng suy giảm chất lượng dịch vụ vào dịp Lễ/Tết do quá tải.
-     * Slicer: Lọc động theo Tỉnh/Thành, Loại hình và Vòng đời phát triển (Rising Star, Mature, Decline).
+## TRANG 05: TRUYỀN THÔNG ĐA KÊNH YOUTUBE & TIKTOK (`05 Mạng xã hội`)
+**Câu hỏi nghiệp vụ:** *Sức hút nội dung dài (YouTube) và nội dung ngắn tạo ý định đi (TikTok) vận hành khác nhau thế nào? Đâu là những điểm đến khiến người xem bấm "Lưu lại để đi" (Save/Collect) nhiều nhất?*
 
-   TRANG 3: SOCIAL MEDIA BUZZ & CREATOR IMPACT (Hiệu ứng Lan tỏa YouTube)
-   - Mục tiêu: Đánh giá sức ảnh hưởng của các nhà sáng tạo nội dung (YouTubers/KOLs).
-   - Visuals chính:
-     * Ranking Table: Top kênh YouTube có tỷ lệ tương tác thực chất cao nhất (Engagement Rate = (Likes+Comments)/Views).
-     * Donut Chart: Phân bổ sắc thái cảm xúc du khách (Net Sentiment Score).
-     * Top Video List: Danh sách video lan tỏa nhất gắn với từng địa danh.
+### 5.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập & Bảng Gold | Công thức tính toán |
+| :--- | :--- | :--- | :--- |
+| **Video YouTube / Lượt xem YouTube** | **22.580** video<br>**10,60 Tỷ** views | `gold_fct_youtube_video_performance` (từ `11.781` kênh YouTube, `156.242` bình luận, đã loại bỏ kênh thiếu nhi `TonyTV` & `Thơ Nguyễn`) | `DISTINCTCOUNT(video_id)` và `SUM(latest_views)` (một video giới thiệu nhiều địa danh có thể gắn với nhiều `place_id` tạo thành `30.545` liên kết). |
+| **Video TikTok (Top 100) / Lượt xem TikTok** | **374** video<br>**44,41 Triệu** views | `gold_fct_tiktok_video_performance` (quét chuyên sâu cho Top 100 POI tiêu biểu, chấm điểm khớp địa danh `resolution_score`) | `DISTINCTCOUNT(video_id)` và `SUM(latest_views)`. |
+| **Lượt lưu TikTok (`TikTok Collects / Saves`)** | **124.272** lượt lưu | Trường `collects` từ TikTok API/Scraper -> `gold_fct_tiktok_video_performance` | `SUM(latest_collects)` — chỉ số đại diện cho **Ý định ghé thăm (Save Intent Proxy)** vì người dùng TikTok thường lưu video địa điểm vào bộ sưu tập cá nhân để lên lịch trình đi chơi. |
+| **Tỷ lệ lưu (`Save Rate %`)** | `0,28%` toàn cục (nhiều điểm đạt `0,7% – 1,04%`) | `gold_fct_tiktok_video_performance` | $\frac{\text{latest\_collects}}{\text{latest\_views}} \times 100\%$. |
+| **Phân tầng lan tỏa (`viral_tier_vi`)** | 4 tầng viral | Phân loại trong `gold_fct_tiktok_video_performance.sql` | - *Mega Viral (`>= 1M` views):* **7** video (`21,20M` views)<br>- *High Viral (`100K – <1M` views):* **63** video (`18,26M` views)<br>- *Moderate (`10K – <100K` views):* **125** video (`4,47M` views)<br>- *Standard (`< 10K` views):* **179** video (`0,48M` views). |
 
-3. CÁC CÔNG THỨC DAX CHÍNH CẦN TẠO TRONG POWER BI:
-   - Weighted Rating = DIVIDE(SUMX(gold_obt_place_360_profile, [latest_google_rating] * [latest_google_review_count]), SUM([latest_google_review_count]))
-   - YouTube Engagement Rate = DIVIDE(SUM([like_count]) + SUM([comment_count]), SUM([view_count]), 0)
-   - Net Sentiment Score = DIVIDE(SUM([rating_5_pct]) + SUM([rating_4_pct]) - SUM([rating_1_pct]) - SUM([rating_2_pct]), 100, 0)
-   - Quadrant Classification = SWITCH(TRUE(), [total_views] >= 50000 && [avg_rating] >= 4.35, "Leading Hotspot", [total_views] < 50000 && [avg_rating] >= 4.35, "Hidden Gem", [total_views] >= 50000 && [avg_rating] < 4.35, "Tourist Trap", "Underperforming")
+### 5.2. Phân tích Visual & Insight cốt lõi
+- **Hiện tượng "Mega Viral tạo độ phủ, Micro/Moderate Video tạo chuyển đổi lưu địa điểm":**
+  - Chỉ **7 video Mega Viral (1,9% số lượng video)** đã mang về **21,20 triệu lượt xem (47,7% tổng view TikTok)**, cùng với **63 video High Viral** chiếm thêm **41,1% tổng view**.
+  - Tuy nhiên, **Tỷ lệ lưu (`Save Rate %`)** lại tỷ lệ nghịch với độ đại chúng: nhóm *Mega Viral* chỉ đạt tỷ lệ lưu trung bình **0,15%** (người xem giải trí lướt qua là chính), trong khi nhóm *High Viral* đạt **0,39%**, *Moderate* đạt **0,42%** và *Standard* (review ngách chi tiết lịch trình/giá vé) đạt tới **0,45%**.
+- **Top điểm đến kích hoạt hành vi "Lưu để đi" cao nhất:** *Nhà tù Côn Đảo* (`13.712` lượt lưu / `9,54M` views), *Khu du lịch Thới Sơn* (`12.988` lượt lưu, Save Rate `0,49%`), *Khu du lịch văn hóa Phương Nam* (`9.513` lượt lưu — Save Rate đột biến **1,04%**), *Bảo tàng Bà Rịa - Vũng Tàu* (`6.515` lượt lưu — Save Rate **0,74%**) và *Bảo tàng Chứng tích Chiến tranh* (`4.903` lượt lưu — Save Rate **0,89%**). Điều này cho thấy giới trẻ trên TikTok có xu hướng lưu các điểm đến **di tích lịch sử – bảo tàng – sinh thái trải nghiệm trong ngày** rất cao.
+- **Sức mạnh của KOLs & Kênh tài liệu trên YouTube:** Sau khi lọc sạch các kênh thiếu nhi gây nhiễu, các kênh đóng góp lượt xem du lịch – khám phá lớn nhất gồm *Ruhi Cenet Documentaries* (`1,29 tỷ` views — phim tài liệu quốc tế khám phá Hang Sơn Đoòng), *Challenge Me - Hãy Thách Thức Tôi* (`550,4M` views), *Khoai Lang Thang* (`462,6M` views), *Báo Tuổi Trẻ* (`444,4M` views) và *Tung Tăng TV* (`233,8M` views).
 
-----------------------------------------------------------------------------------------
-V. CÁC LUẬN ĐIỂM ĐẮT GIÁ KHI BÁO CÁO VỚI GIÁO VIÊN HƯỚNG DẪN & HỘI ĐỒNG
-----------------------------------------------------------------------------------------
-1. TÍNH CHUẨN MỰC CÔNG NGHIỆP: Dự án không đơn thuần là đồ án crawl dữ liệu thông thường, mà là một 
-   Modern Data Lakehouse hoàn chỉnh theo chuẩn kiến trúc doanh nghiệp: Phân tách Storage/Compute, 
-   quản trị metadata tập trung bằng Iceberg REST Catalog, xử lý luồng tự động bằng Airflow và dbt.
-2. NĂNG LỰC QUẢN TRỊ DỮ LIỆU (DATA GOVERNANCE & OBSERVABILITY): Thiết kế có Data Quality Gateway, 
-   cô lập dữ liệu bẩn vào Quarantine, có cơ chế đối soát dòng (Data Reconciliation) giữa DuckDB và 
-   Iceberg, đảm bảo tính nhất quán dữ liệu 100%.
-3. TỰ GIẢI QUYẾT CÁC SỰ CỐ KỸ THUẬT PHỨC TẠP: Đã vượt qua và xử lý triệt để bài toán nghẽn tài nguyên 
-   trên phần cứng hạn chế, giải cứu thành công 239k dòng dữ liệu bị lỗi schema, xử lý xung đột IAM refresh 
-   bằng cơ chế retry tự động.
-4. GIÁ TRỊ PHÂN TÍCH THỰC TIỄN: Kết hợp đa nguồn (OSM + Google Maps + YouTube) để giải bài toán định vị 
-   danh tiếng điểm đến (4-Quadrant Matrix) mà dữ liệu đơn nguồn không thể giải quyết được.
-========================================================================================
+---
+
+## TRANG 06: KHÍ HẬU & MÙA VỤ DU LỊCH 12 THÁNG (`06 Thời tiết & Mùa vụ`)
+**Câu hỏi nghiệp vụ:** *Tháng nào có thời tiết lý tưởng nhất cho từng địa điểm? Có tồn tại nghịch lý du khách đi du lịch tập trung vào đúng mùa mưa bão trong khi bỏ lỡ mùa nắng đẹp ít khách hay không?*
+
+### 6.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập & Bảng Gold | Công thức tính toán |
+| :--- | :--- | :--- | :--- |
+| **Lưới vi khí hậu không gian `0.5°` (`weather_grid_id`)** | **186** ô lưới -> **85.860** tổ hợp `(7.155 điểm × 12 tháng)` | Dữ liệu khí tượng lịch sử theo ngày từ **Open-Meteo Archive API** & **NASA POWER** -> `silver_weather_grid_daily` -> `silver_weather_grid_monthly` -> `gold_fct_place_seasonality` | Mỗi địa điểm được ánh xạ theo tọa độ `(latitude, longitude)` vào ô lưới `0.5° × 0.5°` riêng biệt (giúp tách bạch vi khí hậu *Đà Lạt* cao nguyên vs *Phan Thiết* ven biển, hay *Sa Pa* vs TP *Lào Cai*). |
+| **Điểm thuận lợi thời tiết (`typical_weather_score`)** | TB toàn quốc: **68,5 / 100** | Công thức chấm điểm khí hậu du lịch ngoài trời trong `silver_weather_grid_monthly.sql`, lấy trung bình nhiều năm theo từng tháng `1..12` | Khởi điểm **100 điểm**, trừ điểm bất lợi:<br>$\text{Score} = \text{clamp}_{0..100}\big(100 - 2.5 \times \text{NgàyMưa}_{\ge 5\text{mm}} - 5.0 \times \text{NgàyMưaTo}_{\ge 25\text{mm}} - 4.0 \times \text{NgàyBão} - 6.0 \times \max(0, T_{\text{tb}} - 31^\circ\text{C}) - 4.0 \times \max(0, 14^\circ\text{C} - T_{\text{tb}})\big)$ |
+| **Nhiệt độ TB / Lượng mưa TB tháng** | **24,7 °C** / **187,2 mm** | `gold_fct_place_seasonality` | Trung bình khí hậu nhiều năm của `typical_avg_temp_c` và `typical_precipitation_mm` trên 85.860 tổ hợp. |
+| **Tỷ trọng khách trong năm (`review_share_of_year_pct`)** | TB `8,33%` / tháng | `silver_travel_reviews` -> `gold_fct_place_seasonality` | Chỉ lọc các review có độ chính xác thời gian `review_date_precision IN ('exact', 'day', 'week', 'month')` (loại bỏ hoàn toàn review dạng *"2 năm trước"* để chống méo mùa vụ): $\frac{\text{DatedReviews}_{p,m}}{\sum_{k=1}^{12} \text{DatedReviews}_{p,k}} \times 100\%$. |
+| **Khuyến nghị mùa vụ (`place_season_recommendation`)** | **43.622** cơ hội *Đẹp & Ít đông* (50,8%) | Phân nhóm ma trận `(Thời tiết × Nhu cầu)` trong `gold_fct_place_seasonality.sql` | - **Đẹp & Ít đông (`Ideal Weather`):** Điểm TT `>= 70` & Tỷ trọng khách `< 10%` -> **43.622** tổ hợp (50,8%)<br>- **Mưa / Thấp điểm (`Rainy / Off-Peak`):** Điểm TT `< 50` & khách `< 10%` -> **19.563** tổ hợp (22,8%)<br>- **Ôn hòa (`Moderate`):** Điểm TT `50 – <70` -> **16.365** tổ hợp (19,1%)<br>- **Đông dù mưa (`Peak / Rainy`):** Điểm TT `< 70` nhưng khách `>= 10%` -> **3.711** tổ hợp (4,3%)<br>- **Mùa vàng cao điểm (`Peak & Ideal`):** Điểm TT `>= 70` & khách `>= 10%` -> **2.383** tổ hợp (2,8%). |
+
+### 6.2. Phân tích Visual & Insight cốt lõi (Phát hiện đắt giá nhất của toàn bộ đồ án)
+- **Nghịch lý lệch pha giữa "Mùa Thời tiết Lý tưởng" và "Mùa Du khách Đi thực tế":**
+  - Trên biểu đồ Combo 12 tháng: **Thời tiết du lịch Việt Nam đẹp nhất rơi vào Quý 1 (Tháng 1 – Tháng 4)** với điểm thuận lợi đạt đỉnh **87,4 – 94,1 / 100**, nền nhiệt mát mẻ dễ chịu (`20,3°C – 26,0°C`) và lượng mưa cực thấp (`39 – 81 mm/tháng`), cùng với **Tháng 12 (`83,5 điểm`)**.
+  - Thế nhưng, **lưu lượng đánh giá du lịch thực tế lại dồn nén mạnh vào mùa Hè – Thu (Tháng 7, 8, 9, 10)** do lịch nghỉ hè học sinh và kỳ nghỉ lễ 2/9 — đúng vào giai đoạn lượng mưa trung bình vọt lên **264 – 400 mm/tháng** và điểm thời tiết rơi xuống đáy (**35,1 – 50,8 / 100**)!
+- **Mỏ vàng 43.622 tổ hợp "Thời tiết Đẹp & Ít đông khách" (`50,8%`):** Hơn một nửa số tổ hợp `(địa điểm × tháng)` trên khắp Việt Nam có thời tiết cực kỳ lý tưởng (`TB 89,2/100 điểm`, `23,2°C`, mưa chỉ `69,3 mm`) nhưng lượng khách chưa tới `10%` tổng năm. Đây là cơ sở dữ liệu trực tiếp để xây dựng chiến dịch kích cầu du lịch trái mùa (*Off-peak Promotion*) và thuật toán ML Gợi ý điểm đến vắng khách ở Phần I.
+
+---
+
+## TRANG 07: ĐỘNG LỰC TĂNG TRƯỞNG & CƠ HỘI PHÁT TRIỂN (`07 Tăng trưởng & Cơ hội`)
+**Câu hỏi nghiệp vụ:** *Những điểm đến nào đang bứt tốc nhanh nhất trong 90 ngày qua và giữa các đợt thu thập? Điểm đến nào đang hạ nhiệt cần tái cấu trúc?*
+
+### 7.1. Nguồn thu thập & Công thức tính các chỉ số
+| Chỉ số hiển thị | Giá trị thực tế | Nguồn thu thập & Bảng Gold | Công thức tính toán |
+| :--- | :--- | :--- | :--- |
+| **Ngôi sao đang lên (`Rising`) / Hạ nhiệt (`Cooling / At Risk`)** | **380** / **530** | `gold_obt_place_360_profile` | Số lượng địa điểm thuộc giai đoạn `Rising Star` (quy mô chưa quá lớn nhưng đà review/video tăng mạnh) và `Cooling / At Risk` (rating giảm, `< 3.5★`, hoặc đà review 90 ngày sụt giảm `<= -30%`). |
+| **Đánh giá mới theo kỳ (`New Reviews`)** | **74.068** | `gold_fct_place_monthly_growth` (`53.258` dòng `place_id × activity_month`) | `SUM(new_reviews_count)` — tổng lượng đánh giá có gắn nhãn tháng phát sinh theo chuỗi thời gian, hỗ trợ lọc theo từng năm quan sát. |
+| **Đà tăng trưởng 90 ngày (`recent_review_momentum_pct`)** | Trục Y của Ma trận Cơ hội | `gold_obt_place_360_profile` | $\frac{\text{Reviews}_{\text{last 90d}} - \text{Reviews}_{\text{prev 90d}}}{\text{Reviews}_{\text{prev 90d}}} \times 100\%$ (so sánh 90 ngày gần nhất với 90 ngày liền trước). |
+| **Tốc độ tăng review / ngày (`review_daily_velocity`)** | Đỉnh dương tới **+7,91 reviews/ngày** | `gold_fct_place_snapshot_trajectory` (`8.635` mốc snapshot lịch sử) | $\frac{\text{google\_review\_count}_t - \text{google\_review\_count}_{t-1}}{\text{days\_since\_prev\_snapshot}}$. Bảng này dùng kỹ thuật **As-Of / Nearest Snapshot Join** để ghép mỗi đợt chụp Google Maps với đợt chụp YouTube gần nhất của cùng địa điểm, triệt tiêu hoàn toàn hiện tượng NULL chéo do lệch ngày chạy DAG Airflow. |
+
+### 7.2. Phân tích Visual & Insight cốt lõi
+- **Nhận diện sớm các điểm bứt tốc ngắn hạn (Momentum Leaders):**
+  - Nhiều điểm đến văn hóa, bảo tàng và sinh thái ghi nhận đà tăng trưởng phản hồi 90 ngày bùng nổ như *Vườn quốc gia Cúc Phương* (Ninh Bình — tăng từ `3` lên `97` reviews trong 90 ngày, `+3.133%`), *Bảo tàng Quảng Ninh* (`+1.050%`), *Đảo Khỉ / Monkey Island* (Khánh Hòa — `+911%`), *Bảo tàng Hà Nội* (`+633%`).
+  - Theo vận tốc snapshot hàng ngày (`review_daily_velocity`), các điểm di tích – văn hóa như *Khu tưởng niệm Trạng Trình Nguyễn Bỉnh Khiêm* (Hải Phòng — `+7,91 reviews/ngày`, `+364` reviews giữa 2 đợt quét), *Chứng tích Nhà thờ Tam Tòa* (Quảng Trị — `+5,46 reviews/ngày`) và *Chùa Một Cột* (Hà Nội — `+2,22 reviews/ngày`) cho thấy tần suất du khách tương tác thực tế rất sôi động.
+- **Lưu ý kỹ thuật về dữ liệu Snapshot Google Maps:** Trên toàn tập `8.635` dòng snapshot, trung bình cộng thô của `review_daily_velocity` mang dấu âm khi không lọc là do một số đợt Google Maps thực hiện thanh lọc review spam/ảo định kỳ hoặc thay đổi định danh POI làm tổng số đếm hiển thị trên thẻ địa điểm sụt giảm đột ngột giữa 2 lần crawl. Khi phân tích cơ hội tăng trưởng trên bảng `Vận tốc tăng trưởng qua các đợt thu thập`, việc sắp xếp giảm dần (`Descending`) giúp tách bạch ngay nhóm địa điểm tăng trưởng hữu cơ dương ở đầu bảng và nhóm bị Google thanh lọc/suy giảm ở cuối bảng.
+- **Khép kín chu trình Ra quyết định (Từ BI đến Action):** Kết hợp **Ma trận Cơ hội** (Độ phủ $\log_{10}(\text{Views})$ thấp–trung bình nhưng Đà tăng 90 ngày cao + Lượt lưu TikTok lớn) với **530 điểm đến Hạ nhiệt / Rủi ro**, trang 07 đóng vai trò bảng điều khiển hành động trực tiếp và là đầu vào tự nhiên cho mô hình **XGBoost / CatBoost Dự báo Điểm đến Bùng nổ** trong giai đoạn phát triển tiếp theo.

@@ -3,8 +3,8 @@
   "name": "3b4dcee187a4889c3414",
   "displayName": "01 Tổng quan",
   "displayOption": "FitToPage",
-  "height": 1080,
-  "width": 1920,
+  "height": 720,
+  "width": 1280,
   "objects": {
     "background": [
       {
@@ -54,7 +54,7 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#F1F5F9'"
+                    "Value": "'#F3F6FA'"
                   }
                 }
               }

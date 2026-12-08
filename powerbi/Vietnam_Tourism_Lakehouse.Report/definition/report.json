@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.4.0/schema.json",
   "themeCollection": {
     "baseTheme": {
       "name": "Fluent2-CY26SU10",
@@ -65,11 +65,6 @@
       "type": "RegisteredResources",
       "items": [
         {
-          "name": "VietnamTourismLight.json",
-          "path": "VietnamTourismLight.json",
-          "type": "CustomTheme"
-        },
-        {
           "name": "bg_page01_light.png",
           "path": "bg_page01_light.png",
           "type": "Image"
@@ -88,6 +83,26 @@
           "name": "bg_page04_light.png",
           "path": "bg_page04_light.png",
           "type": "Image"
+        },
+        {
+          "name": "bg_page05_light.png",
+          "path": "bg_page05_light.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_page06_light.png",
+          "path": "bg_page06_light.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_page07_light.png",
+          "path": "bg_page07_light.png",
+          "type": "Image"
+        },
+        {
+          "name": "VietnamTourismLight.json",
+          "path": "VietnamTourismLight.json",
+          "type": "CustomTheme"
         }
       ]
     }
@@ -99,5 +114,6 @@
     "allowChangeFilterTypes": true,
     "useEnhancedTooltips": true,
     "useDefaultAggregateDisplayName": true
-  }
+  },
+  "linguisticSchemaSyncVersion": 2
 }

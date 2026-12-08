@@ -1,25 +1,22 @@
 {
   "name": "VietnamTourismLight",
   "dataColors": [
+    "#1D4ED8",
     "#0D9488",
-    "#0284C7",
-    "#EA580C",
+    "#1E3A8A",
+    "#3B82F6",
+    "#64748B",
     "#D97706",
-    "#4F46E5",
-    "#059669",
-    "#DC2626",
     "#0284C7",
-    "#7C3AED",
-    "#DB2777",
-    "#0891B2",
-    "#CA8A04",
-    "#65A30D",
     "#475569",
-    "#9333EA"
+    "#DC2626",
+    "#0F766E",
+    "#6366F1",
+    "#94A3B8"
   ],
-  "background": "#F1F5F9",
+  "background": "#F3F6FA",
   "foreground": "#0F172A",
-  "tableAccent": "#0D9488",
+  "tableAccent": "#1D4ED8",
   "visualStyles": {
     "*": {
       "*": {
@@ -76,7 +73,8 @@
               "solid": {
                 "color": "#0F172A"
               }
-            }
+            },
+            "fontSize": 10.5
           }
         ],
         "categoryLabels": [
@@ -85,7 +83,8 @@
               "solid": {
                 "color": "#334155"
               }
-            }
+            },
+            "fontSize": 10.5
           }
         ]
       }
@@ -96,7 +95,7 @@
           {
             "color": {
               "solid": {
-                "color": "#F1F5F9"
+                "color": "#F3F6FA"
               }
             },
             "transparency": 0
@@ -127,7 +126,7 @@
                 "color": "#334155"
               }
             },
-            "textSize": 9
+            "textSize": 10
           }
         ]
       }
@@ -141,7 +140,7 @@
                 "color": "#0F172A"
               }
             },
-            "fontSize": 28
+            "fontSize": 25
           }
         ],
         "categoryLabels": [

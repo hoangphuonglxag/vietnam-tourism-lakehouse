@@ -1,0 +1,384 @@
+table gold_fct_tiktok_video_performance
+	lineageTag: 71d91a01-8e23-4b92-9f44-1a2b3c4d5e01
+
+	measure 'TikTok Video Count' = DISTINCTCOUNT('gold_fct_tiktok_video_performance'[video_id])
+		formatString: #,0
+		lineageTag: 71d91a02-8e23-4b92-9f44-1a2b3c4d5e02
+
+	measure 'TikTok Views' = SUM('gold_fct_tiktok_video_performance'[latest_views])
+		formatString: #,0
+		lineageTag: 71d91a03-8e23-4b92-9f44-1a2b3c4d5e03
+
+	measure 'TikTok Likes' = SUM('gold_fct_tiktok_video_performance'[latest_likes])
+		formatString: #,0
+		lineageTag: 71d91a04-8e23-4b92-9f44-1a2b3c4d5e04
+
+	measure 'TikTok Shares' = SUM('gold_fct_tiktok_video_performance'[latest_shares])
+		formatString: #,0
+		lineageTag: 71d91a05-8e23-4b92-9f44-1a2b3c4d5e05
+
+	measure 'TikTok Collects' = SUM('gold_fct_tiktok_video_performance'[latest_collects])
+		formatString: #,0
+		lineageTag: 71d91a06-8e23-4b92-9f44-1a2b3c4d5e06
+
+	measure 'TikTok Comments' = SUM('gold_fct_tiktok_video_performance'[crawled_comment_count])
+		formatString: #,0
+		lineageTag: 71d91a07-8e23-4b92-9f44-1a2b3c4d5e07
+
+	measure 'TikTok Save Rate %' = DIVIDE(SUM('gold_fct_tiktok_video_performance'[latest_collects]) * 100.0, SUM('gold_fct_tiktok_video_performance'[latest_views]), 0)
+		formatString: 0.00
+		lineageTag: 71d91a08-8e23-4b92-9f44-1a2b3c4d5e08
+
+	measure 'TikTok Engagement Rate %' = DIVIDE(SUM('gold_fct_tiktok_video_performance'[total_engagements]) * 100.0, SUM('gold_fct_tiktok_video_performance'[latest_views]), 0)
+		formatString: 0.00
+		lineageTag: 71d91a09-8e23-4b92-9f44-1a2b3c4d5e09
+
+	measure 'Viral Video Count' = COUNTROWS(FILTER('gold_fct_tiktok_video_performance', 'gold_fct_tiktok_video_performance'[viral_tier] IN {"Mega Viral", "High Viral"})) + 0
+		formatString: #,0
+		lineageTag: 71d91a0a-8e23-4b92-9f44-1a2b3c4d5e0a
+
+	column place_video_id
+		dataType: string
+		lineageTag: 71d91b01-8e23-4b92-9f44-1a2b3c4d5e01
+		summarizeBy: none
+		sourceColumn: place_video_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column place_id
+		dataType: string
+		lineageTag: 71d91b02-8e23-4b92-9f44-1a2b3c4d5e02
+		summarizeBy: none
+		sourceColumn: place_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column place_name
+		dataType: string
+		lineageTag: 71d91b03-8e23-4b92-9f44-1a2b3c4d5e03
+		summarizeBy: none
+		sourceColumn: place_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column province_id
+		dataType: string
+		lineageTag: 71d91b04-8e23-4b92-9f44-1a2b3c4d5e04
+		summarizeBy: none
+		sourceColumn: province_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column province_name
+		dataType: string
+		lineageTag: 71d91b05-8e23-4b92-9f44-1a2b3c4d5e05
+		summarizeBy: none
+		sourceColumn: province_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column video_id
+		dataType: string
+		lineageTag: 71d91b06-8e23-4b92-9f44-1a2b3c4d5e06
+		summarizeBy: none
+		sourceColumn: video_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column caption
+		dataType: string
+		lineageTag: 71d91b07-8e23-4b92-9f44-1a2b3c4d5e07
+		summarizeBy: none
+		sourceColumn: caption
+
+		annotation SummarizationSetBy = Automatic
+
+	column hashtags
+		dataType: string
+		lineageTag: 71d91b08-8e23-4b92-9f44-1a2b3c4d5e08
+		summarizeBy: none
+		sourceColumn: hashtags
+
+		annotation SummarizationSetBy = Automatic
+
+	column author_id
+		dataType: string
+		lineageTag: 71d91b09-8e23-4b92-9f44-1a2b3c4d5e09
+		summarizeBy: none
+		sourceColumn: author_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column author_username
+		dataType: string
+		lineageTag: 71d91b0a-8e23-4b92-9f44-1a2b3c4d5e0a
+		summarizeBy: none
+		sourceColumn: author_username
+
+		annotation SummarizationSetBy = Automatic
+
+	column author_nickname
+		dataType: string
+		lineageTag: 71d91b0b-8e23-4b92-9f44-1a2b3c4d5e0b
+		summarizeBy: none
+		sourceColumn: author_nickname
+
+		annotation SummarizationSetBy = Automatic
+
+	column video_url
+		dataType: string
+		lineageTag: 71d91b0c-8e23-4b92-9f44-1a2b3c4d5e0c
+		summarizeBy: none
+		sourceColumn: video_url
+
+		annotation SummarizationSetBy = Automatic
+
+	column resolution_score
+		dataType: double
+		formatString: 0.00
+		lineageTag: 71d91b0d-8e23-4b92-9f44-1a2b3c4d5e0d
+		summarizeBy: average
+		sourceColumn: resolution_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column published_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 71d91b0e-8e23-4b92-9f44-1a2b3c4d5e0e
+		summarizeBy: none
+		sourceColumn: published_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column published_month
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 71d91b0f-8e23-4b92-9f44-1a2b3c4d5e0f
+		summarizeBy: none
+		sourceColumn: published_month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column duration_seconds
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b10-8e23-4b92-9f44-1a2b3c4d5e10
+		summarizeBy: average
+		sourceColumn: duration_seconds
+
+		annotation SummarizationSetBy = Automatic
+
+	column video_age_days
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b11-8e23-4b92-9f44-1a2b3c4d5e11
+		summarizeBy: average
+		sourceColumn: video_age_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_snapshot_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 71d91b12-8e23-4b92-9f44-1a2b3c4d5e12
+		summarizeBy: none
+		sourceColumn: first_snapshot_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column latest_snapshot_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 71d91b13-8e23-4b92-9f44-1a2b3c4d5e13
+		summarizeBy: none
+		sourceColumn: latest_snapshot_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column snapshot_count
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b14-8e23-4b92-9f44-1a2b3c4d5e14
+		summarizeBy: sum
+		sourceColumn: snapshot_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_views
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b15-8e23-4b92-9f44-1a2b3c4d5e15
+		summarizeBy: sum
+		sourceColumn: first_views
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_views
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b16-8e23-4b92-9f44-1a2b3c4d5e16
+		summarizeBy: sum
+		sourceColumn: latest_views
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_likes
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b17-8e23-4b92-9f44-1a2b3c4d5e17
+		summarizeBy: sum
+		sourceColumn: latest_likes
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_comments_count
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b18-8e23-4b92-9f44-1a2b3c4d5e18
+		summarizeBy: sum
+		sourceColumn: latest_comments_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_shares
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b19-8e23-4b92-9f44-1a2b3c4d5e19
+		summarizeBy: sum
+		sourceColumn: latest_shares
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_collects
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b1a-8e23-4b92-9f44-1a2b3c4d5e1a
+		summarizeBy: sum
+		sourceColumn: latest_collects
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_engagements
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b1b-8e23-4b92-9f44-1a2b3c4d5e1b
+		summarizeBy: sum
+		sourceColumn: total_engagements
+
+		annotation SummarizationSetBy = Automatic
+
+	column engagement_rate_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 71d91b1c-8e23-4b92-9f44-1a2b3c4d5e1c
+		summarizeBy: average
+		sourceColumn: engagement_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column save_rate_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 71d91b1d-8e23-4b92-9f44-1a2b3c4d5e1d
+		summarizeBy: average
+		sourceColumn: save_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column viral_tier
+		dataType: string
+		lineageTag: 71d91b1e-8e23-4b92-9f44-1a2b3c4d5e1e
+		summarizeBy: none
+		sourceColumn: viral_tier
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_views_delta
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b1f-8e23-4b92-9f44-1a2b3c4d5e1f
+		summarizeBy: sum
+		sourceColumn: total_views_delta
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_collects_delta
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b20-8e23-4b92-9f44-1a2b3c4d5e20
+		summarizeBy: sum
+		sourceColumn: total_collects_delta
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_daily_views_since_publish
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 71d91b21-8e23-4b92-9f44-1a2b3c4d5e21
+		summarizeBy: average
+		sourceColumn: avg_daily_views_since_publish
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_daily_view_growth
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 71d91b22-8e23-4b92-9f44-1a2b3c4d5e22
+		summarizeBy: average
+		sourceColumn: snapshot_daily_view_growth
+
+		annotation SummarizationSetBy = Automatic
+
+	column crawled_comment_count
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b23-8e23-4b92-9f44-1a2b3c4d5e23
+		summarizeBy: sum
+		sourceColumn: crawled_comment_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column place_video_view_rank
+		dataType: double
+		formatString: #,0
+		lineageTag: 71d91b24-8e23-4b92-9f44-1a2b3c4d5e24
+		summarizeBy: none
+		sourceColumn: place_video_view_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column published_year = YEAR('gold_fct_tiktok_video_performance'[published_date])
+		dataType: int64
+		formatString: 0
+		lineageTag: 71d91b25-8e23-4b92-9f44-1a2b3c4d5e25
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column viral_tier_vi = SWITCH('gold_fct_tiktok_video_performance'[viral_tier], "Mega Viral", "1. Mega Viral (≥1M)", "High Viral", "2. High Viral (≥100K)", "Moderate", "3. Lan tỏa khá (≥10K)", "Standard", "4. Tiêu chuẩn", 'gold_fct_tiktok_video_performance'[viral_tier])
+		dataType: string
+		lineageTag: 71d91b26-8e23-4b92-9f44-1a2b3c4d5e26
+		summarizeBy: none
+
+	partition gold_fct_tiktok_video_performance = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.DataSource("dsn=Trino_Lakehouse", [HierarchicalNavigation=true]),
+				    iceberg_Database = Source{[Name="iceberg",Kind="Database"]}[Data],
+				    gold_Schema = iceberg_Database{[Name="gold",Kind="Schema"]}[Data],
+				    raw_Table = gold_Schema{[Name="gold_fct_tiktok_video_performance",Kind="Table"]}[Data]
+				in
+				    raw_Table
+
+	annotation PBI_ResultType = Table
+

@@ -5,6 +5,14 @@ table gold_fct_category_tourism_summary
 		formatString: 0.00
 		lineageTag: 07fe9f93-cd60-4799-a4ec-7cc6784021c3
 
+	measure 'Category Sentiment' = AVERAGE('gold_fct_category_tourism_summary'[category_net_sentiment_score])
+		formatString: 0.0
+		lineageTag: 42df7e56-60db-4891-949e-183eaacb4676
+
+	measure 'Category Places' = SUM('gold_fct_category_tourism_summary'[total_places_count])
+		formatString: #,0
+		lineageTag: 6a6dea13-73f6-4d0a-a3e3-82b0f39b6f33
+
 	column category_id
 		dataType: string
 		lineageTag: bdb52b94-ea9d-4525-8681-a48f466d2fe2
@@ -128,6 +136,7 @@ table gold_fct_category_tourism_summary
 
 	column category_net_sentiment_score
 		dataType: double
+		formatString: 0.0
 		lineageTag: 84bbbd20-dd69-45d4-8bd4-0bd9e29a6669
 		summarizeBy: sum
 		sourceColumn: category_net_sentiment_score

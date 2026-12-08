@@ -5,6 +5,34 @@ table gold_fct_province_tourism_summary
 		formatString: #,0
 		lineageTag: 43e740b1-e7f6-46ca-8727-1bf528b02aa8
 
+	measure 'Province Places' = SUM('gold_fct_province_tourism_summary'[total_places_count])
+		formatString: #,0
+		lineageTag: aa4eb2c8-09f5-4d4c-bb93-988ba7ed7358
+
+	measure 'Province Active Places' = SUM('gold_fct_province_tourism_summary'[active_places_count])
+		formatString: #,0
+		lineageTag: 73183f02-eb4c-4f86-bb52-3f7438dd014a
+
+	measure 'Province Weighted Rating' = AVERAGE('gold_fct_province_tourism_summary'[province_weighted_avg_rating])
+		formatString: 0.00
+		lineageTag: 70c39ba4-4d47-4e76-bcf9-bcb98c9ffffa
+
+	measure 'Province Reviews' = SUM('gold_fct_province_tourism_summary'[total_google_review_count])
+		formatString: #,0
+		lineageTag: a22ca17b-1c7b-4fb0-8ae8-8d19aed85631
+
+	measure 'Province YouTube Views' = SUM('gold_fct_province_tourism_summary'[total_youtube_views])
+		formatString: #,0
+		lineageTag: eb609f53-c6fc-4879-a132-b586718983f8
+
+	measure 'Province Hotspots' = SUM('gold_fct_province_tourism_summary'[leading_hotspot_count])
+		formatString: #,0
+		lineageTag: b8b62452-c718-4850-9c16-4891586dee7a
+
+	measure 'Province Rising Stars' = SUM('gold_fct_province_tourism_summary'[rising_star_count])
+		formatString: #,0
+		lineageTag: e26c148e-670a-4e77-a239-52b44936a3f8
+
 	column province_id
 		dataType: string
 		lineageTag: 74e46683-4daa-4ff6-aa22-ef35aaaec76e
@@ -130,6 +158,7 @@ table gold_fct_province_tourism_summary
 
 	column leading_hotspot_count
 		dataType: double
+		formatString: #,0
 		lineageTag: 3a18a9c4-9ac8-4b5e-941d-fd81ab56c64b
 		summarizeBy: none
 		sourceColumn: leading_hotspot_count
@@ -140,6 +169,7 @@ table gold_fct_province_tourism_summary
 
 	column rising_star_count
 		dataType: double
+		formatString: #,0
 		lineageTag: 33e01817-1185-4707-9b1d-0152eed729ad
 		summarizeBy: none
 		sourceColumn: rising_star_count
@@ -193,6 +223,7 @@ table gold_fct_province_tourism_summary
 
 	column province_net_sentiment_score
 		dataType: double
+		formatString: 0.0
 		lineageTag: 646d8dc8-4995-4b67-8442-f16b1510f1d1
 		summarizeBy: none
 		sourceColumn: province_net_sentiment_score

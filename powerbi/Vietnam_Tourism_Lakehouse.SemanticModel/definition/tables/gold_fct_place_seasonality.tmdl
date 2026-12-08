@@ -1,0 +1,314 @@
+table gold_fct_place_seasonality
+	lineageTag: 82e92a01-9f34-4c83-8e55-2b3c4d5e6f01
+
+	measure 'Avg Weather Score' = AVERAGE('gold_fct_place_seasonality'[typical_weather_score])
+		formatString: 0.0
+		lineageTag: 82e92a02-9f34-4c83-8e55-2b3c4d5e6f02
+
+	measure 'Avg Temp C' = AVERAGE('gold_fct_place_seasonality'[typical_avg_temp_c])
+		formatString: 0.0
+		lineageTag: 82e92a03-9f34-4c83-8e55-2b3c4d5e6f03
+
+	measure 'Avg Precipitation mm' = AVERAGE('gold_fct_place_seasonality'[typical_precipitation_mm])
+		formatString: #,0.0
+		lineageTag: 82e92a04-9f34-4c83-8e55-2b3c4d5e6f04
+
+	measure 'Avg Rainy Days' = AVERAGE('gold_fct_place_seasonality'[typical_rainy_days])
+		formatString: 0.0
+		lineageTag: 82e92a05-9f34-4c83-8e55-2b3c4d5e6f05
+
+	measure 'Dated Reviews In Month' = SUM('gold_fct_place_seasonality'[dated_reviews_in_month])
+		formatString: #,0
+		lineageTag: 82e92a06-9f34-4c83-8e55-2b3c4d5e6f06
+
+	measure 'Avg Review Share %' = AVERAGE('gold_fct_place_seasonality'[review_share_of_year_pct])
+		formatString: 0.00
+		lineageTag: 82e92a07-9f34-4c83-8e55-2b3c4d5e6f07
+
+	measure 'Seasonality Slots' = COUNTROWS('gold_fct_place_seasonality')
+		formatString: #,0
+		lineageTag: 82e92a08-9f34-4c83-8e55-2b3c4d5e6f08
+
+	measure 'Ideal Low Crowd Opportunities' = COUNTROWS(FILTER('gold_fct_place_seasonality', 'gold_fct_place_seasonality'[place_season_recommendation] = "Ideal Weather")) + 0
+		formatString: #,0
+		lineageTag: 82e92a09-9f34-4c83-8e55-2b3c4d5e6f09
+
+	measure 'Peak Ideal Slots' = COUNTROWS(FILTER('gold_fct_place_seasonality', 'gold_fct_place_seasonality'[place_season_recommendation] = "Peak & Ideal")) + 0
+		formatString: #,0
+		lineageTag: 82e92a0a-9f34-4c83-8e55-2b3c4d5e6f0a
+
+	column place_season_month_id
+		dataType: string
+		lineageTag: 82e92b01-9f34-4c83-8e55-2b3c4d5e6f01
+		summarizeBy: none
+		sourceColumn: place_season_month_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column place_id
+		dataType: string
+		lineageTag: 82e92b02-9f34-4c83-8e55-2b3c4d5e6f02
+		summarizeBy: none
+		sourceColumn: place_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column place_name
+		dataType: string
+		lineageTag: 82e92b03-9f34-4c83-8e55-2b3c4d5e6f03
+		summarizeBy: none
+		sourceColumn: place_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column province_id
+		dataType: string
+		lineageTag: 82e92b04-9f34-4c83-8e55-2b3c4d5e6f04
+		summarizeBy: none
+		sourceColumn: province_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column province_name
+		dataType: string
+		lineageTag: 82e92b05-9f34-4c83-8e55-2b3c4d5e6f05
+		summarizeBy: none
+		sourceColumn: province_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column latitude
+		dataType: double
+		lineageTag: 82e92b06-9f34-4c83-8e55-2b3c4d5e6f06
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column longitude
+		dataType: double
+		lineageTag: 82e92b07-9f34-4c83-8e55-2b3c4d5e6f07
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column weather_grid_id
+		dataType: string
+		lineageTag: 82e92b08-9f34-4c83-8e55-2b3c4d5e6f08
+		summarizeBy: none
+		sourceColumn: weather_grid_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column primary_category_id
+		dataType: string
+		lineageTag: 82e92b09-9f34-4c83-8e55-2b3c4d5e6f09
+		summarizeBy: none
+		sourceColumn: primary_category_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column primary_category_group
+		dataType: string
+		lineageTag: 82e92b0a-9f34-4c83-8e55-2b3c4d5e6f0a
+		summarizeBy: none
+		sourceColumn: primary_category_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column primary_category_name
+		dataType: string
+		lineageTag: 82e92b0b-9f34-4c83-8e55-2b3c4d5e6f0b
+		summarizeBy: none
+		sourceColumn: primary_category_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_of_year
+		dataType: double
+		formatString: 0
+		lineageTag: 82e92b0c-9f34-4c83-8e55-2b3c4d5e6f0c
+		summarizeBy: none
+		sourceColumn: month_of_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column elevation_m
+		dataType: double
+		formatString: #,0
+		lineageTag: 82e92b0d-9f34-4c83-8e55-2b3c4d5e6f0d
+		summarizeBy: average
+		sourceColumn: elevation_m
+
+		annotation SummarizationSetBy = Automatic
+
+	column weather_years_observed
+		dataType: double
+		formatString: 0
+		lineageTag: 82e92b0e-9f34-4c83-8e55-2b3c4d5e6f0e
+		summarizeBy: average
+		sourceColumn: weather_years_observed
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_avg_temp_c
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b0f-9f34-4c83-8e55-2b3c4d5e6f0f
+		summarizeBy: average
+		sourceColumn: typical_avg_temp_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_max_temp_c
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b10-9f34-4c83-8e55-2b3c4d5e6f10
+		summarizeBy: average
+		sourceColumn: typical_max_temp_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_min_temp_c
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b11-9f34-4c83-8e55-2b3c4d5e6f11
+		summarizeBy: average
+		sourceColumn: typical_min_temp_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_precipitation_mm
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 82e92b12-9f34-4c83-8e55-2b3c4d5e6f12
+		summarizeBy: average
+		sourceColumn: typical_precipitation_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_rainy_days
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b13-9f34-4c83-8e55-2b3c4d5e6f13
+		summarizeBy: average
+		sourceColumn: typical_rainy_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_heavy_rain_days
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b14-9f34-4c83-8e55-2b3c4d5e6f14
+		summarizeBy: average
+		sourceColumn: typical_heavy_rain_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_storm_days
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b15-9f34-4c83-8e55-2b3c4d5e6f15
+		summarizeBy: average
+		sourceColumn: typical_storm_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_weather_score
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82e92b16-9f34-4c83-8e55-2b3c4d5e6f16
+		summarizeBy: average
+		sourceColumn: typical_weather_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column typical_weather_season
+		dataType: string
+		lineageTag: 82e92b17-9f34-4c83-8e55-2b3c4d5e6f17
+		summarizeBy: none
+		sourceColumn: typical_weather_season
+
+		annotation SummarizationSetBy = Automatic
+
+	column dated_reviews_in_month
+		dataType: double
+		formatString: #,0
+		lineageTag: 82e92b18-9f34-4c83-8e55-2b3c4d5e6f18
+		summarizeBy: sum
+		sourceColumn: dated_reviews_in_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_review_rating_in_month
+		dataType: double
+		formatString: 0.00
+		lineageTag: 82e92b19-9f34-4c83-8e55-2b3c4d5e6f19
+		summarizeBy: average
+		sourceColumn: avg_review_rating_in_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column videos_published_in_month
+		dataType: double
+		formatString: #,0
+		lineageTag: 82e92b1a-9f34-4c83-8e55-2b3c4d5e6f1a
+		summarizeBy: sum
+		sourceColumn: videos_published_in_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_share_of_year_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 82e92b1b-9f34-4c83-8e55-2b3c4d5e6f1b
+		summarizeBy: average
+		sourceColumn: review_share_of_year_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column weather_month_rank
+		dataType: double
+		formatString: 0
+		lineageTag: 82e92b1c-9f34-4c83-8e55-2b3c4d5e6f1c
+		summarizeBy: none
+		sourceColumn: weather_month_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column place_season_recommendation
+		dataType: string
+		lineageTag: 82e92b1d-9f34-4c83-8e55-2b3c4d5e6f1d
+		summarizeBy: none
+		sourceColumn: place_season_recommendation
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_label_vi = "Tháng " & FORMAT('gold_fct_place_seasonality'[month_of_year], "00")
+		dataType: string
+		lineageTag: 82e92b1e-9f34-4c83-8e55-2b3c4d5e6f1e
+		summarizeBy: none
+
+	column season_rec_vi = SWITCH('gold_fct_place_seasonality'[place_season_recommendation], "Peak & Ideal", "1. Cao điểm & Lý tưởng", "Ideal Weather", "2. Đẹp & Ít đông (Vàng)", "Peak / Rainy", "3. Cao điểm mùa mưa", "Moderate", "4. Thời tiết ôn hòa", "Rainy / Off-Peak", "5. Mưa / Thấp điểm", "No Weather Data", "6. Chưa có dữ liệu", 'gold_fct_place_seasonality'[place_season_recommendation])
+		dataType: string
+		lineageTag: 82e92b1f-9f34-4c83-8e55-2b3c4d5e6f1f
+		summarizeBy: none
+
+	partition gold_fct_place_seasonality = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.DataSource("dsn=Trino_Lakehouse", [HierarchicalNavigation=true]),
+				    iceberg_Database = Source{[Name="iceberg",Kind="Database"]}[Data],
+				    gold_Schema = iceberg_Database{[Name="gold",Kind="Schema"]}[Data],
+				    raw_Table = gold_Schema{[Name="gold_fct_place_seasonality",Kind="Table"]}[Data]
+				in
+				    raw_Table
+
+	annotation PBI_ResultType = Table
+

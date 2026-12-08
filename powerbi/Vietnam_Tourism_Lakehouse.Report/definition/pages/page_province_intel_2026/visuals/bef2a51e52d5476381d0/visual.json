@@ -1,0 +1,347 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "bef2a51e52d5476381d0",
+  "position": {
+    "x": 657,
+    "y": 497,
+    "z": 2200,
+    "height": 199,
+    "width": 593,
+    "tabOrder": 2200
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "national_tourism_rank"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.national_tourism_rank",
+              "nativeQueryRef": "national_tourism_rank",
+              "displayName": "Hạng"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "province_name"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.province_name",
+              "nativeQueryRef": "province_name",
+              "displayName": "Tỉnh/Thành"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "total_places_count"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.total_places_count",
+              "nativeQueryRef": "total_places_count",
+              "displayName": "Điểm đến"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "province_weighted_avg_rating"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.province_weighted_avg_rating",
+              "nativeQueryRef": "province_weighted_avg_rating",
+              "displayName": "Rating"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "province_net_sentiment_score"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.province_net_sentiment_score",
+              "nativeQueryRef": "province_net_sentiment_score",
+              "displayName": "Cảm xúc"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "leading_hotspot_count"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.leading_hotspot_count",
+              "nativeQueryRef": "leading_hotspot_count",
+              "displayName": "Dẫn đầu"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "rising_star_count"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.rising_star_count",
+              "nativeQueryRef": "rising_star_count",
+              "displayName": "Đang lên"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_fct_province_tourism_summary"
+                    }
+                  },
+                  "Property": "top_place_name_by_views"
+                }
+              },
+              "queryRef": "gold_fct_province_tourism_summary.top_place_name_by_views",
+              "nativeQueryRef": "top_place_name_by_views",
+              "displayName": "Địa danh đầu tàu"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "gold_fct_province_tourism_summary"
+                  }
+                },
+                "Property": "national_tourism_rank"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0F172A'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#EEF2F6'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10.5D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0F172A'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0F172A'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#F8FAFC'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10.5D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "gridHorizontalColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E2E8F0'"
+                    }
+                  }
+                }
+              }
+            },
+            "rowPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "5D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

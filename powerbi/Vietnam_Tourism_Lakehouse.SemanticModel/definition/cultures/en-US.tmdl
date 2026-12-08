@@ -15,7 +15,7 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Tỉnh/Thành": {
+			          "Tỉnh / Thành": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -25,7 +25,7 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "Tỉnh / Thành": {
+			          "Tỉnh/Thành": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -56,7 +56,7 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Số điểm du lịch": {
+			          "Điểm Du Lịch": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -66,7 +66,7 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "Điểm Du Lịch": {
+			          "Số điểm du lịch": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -84,19 +84,7 @@ cultureInfo en-US
 			          "ConceptualProperty": "primary_category_group"
 			        }
 			      },
-			      "State": "Generated",
-			      "Terms": [
-			        {
-			          "Nhóm Loại Hình": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        }
-			      ]
+			      "State": "Generated"
 			    },
 			    "gold_obt_place_360_profile.total_youtube_views": {
 			      "Definition": {
@@ -199,19 +187,7 @@ cultureInfo en-US
 			          "ConceptualProperty": "place_development_stage"
 			        }
 			      },
-			      "State": "Generated",
-			      "Terms": [
-			        {
-			          "Giai đoạn": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        }
-			      ]
+			      "State": "Generated"
 			    },
 			    "gold_obt_place_360_profile.media_score": {
 			      "Definition": {
@@ -787,6 +763,16 @@ cultureInfo en-US
 			            },
 			            "Weight": 0.9
 			          }
+			        },
+			        {
+			          "Năm Quan Sát": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -800,7 +786,7 @@ cultureInfo en-US
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Rating trung bình": {
+			          "Rating Theo Tháng": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -810,7 +796,7 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "Rating Theo Tháng": {
+			          "Rating trung bình": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -933,10 +919,38 @@ cultureInfo en-US
 			          "ConceptualProperty": "published_date"
 			        }
 			      },
+			      "State": "Generated"
+			    },
+			    "gold_fct_place_monthly_growth.activity_month": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "gold_fct_place_monthly_growth",
+			          "ConceptualProperty": "activity_month"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "gold_obt_place_360_profile.place_development_stage_vi": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "gold_obt_place_360_profile",
+			          "ConceptualProperty": "place_development_stage_vi"
+			        }
+			      },
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Thời gian đăng": {
+			          "Giai Đoạn Phát Triển": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Giai đoạn": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",
@@ -947,17 +961,38 @@ cultureInfo en-US
 			        }
 			      ]
 			    },
-			    "gold_fct_place_monthly_growth.activity_month": {
+			    "gold_obt_place_360_profile.primary_category_group_vi": {
 			      "Definition": {
 			        "Binding": {
-			          "ConceptualEntity": "gold_fct_place_monthly_growth",
-			          "ConceptualProperty": "activity_month"
+			          "ConceptualEntity": "gold_obt_place_360_profile",
+			          "ConceptualProperty": "primary_category_group_vi"
 			        }
 			      },
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "Kỳ quan sát": {
+			          "Nhóm loại hình": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "gold_fct_youtube_video_performance.published_year": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "gold_fct_youtube_video_performance",
+			          "ConceptualProperty": "published_year"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Năm Xuất Bản": {
 			            "State": "Suggested",
 			            "Source": {
 			              "Type": "External",

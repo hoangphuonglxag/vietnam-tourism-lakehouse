@@ -25,7 +25,7 @@ table gold_obt_place_360_profile
 		formatString: 0.00
 		lineageTag: a5c8fd6f-b475-49a9-8d62-c1a30babeaa7
 
-	measure 'Leading Hotspots' = COUNTROWS(FILTER('gold_obt_place_360_profile', NOT ISBLANK('gold_obt_place_360_profile'[latest_google_rating]) && 'gold_obt_place_360_profile'[latest_google_rating] >= 4.35 && 'gold_obt_place_360_profile'[total_youtube_views] >= 50000)) + 0
+	measure 'Leading Hotspots' = COUNTROWS(FILTER('gold_obt_place_360_profile', 'gold_obt_place_360_profile'[place_development_stage] = "Leading Hotspot")) + 0
 		formatString: #,0
 		lineageTag: 416cf61e-a68f-4db8-99fd-d27adff9daf5
 
@@ -36,6 +36,58 @@ table gold_obt_place_360_profile
 	measure 'Tourist Traps' = COUNTROWS(FILTER('gold_obt_place_360_profile', NOT ISBLANK('gold_obt_place_360_profile'[latest_google_rating]) && 'gold_obt_place_360_profile'[latest_google_rating] < 4.35 && 'gold_obt_place_360_profile'[total_youtube_views] >= 50000)) + 0
 		formatString: #,0
 		lineageTag: f0144371-d67d-4a6a-9068-d724c1b8d656
+
+	measure 'Total TikTok Views OBT' = SUM('gold_obt_place_360_profile'[total_tiktok_views])
+		formatString: #,0
+		lineageTag: 1f25a4ff-b76d-4095-b97c-fc0ca98bab79
+
+	measure 'Total TikTok Collects OBT' = SUM('gold_obt_place_360_profile'[total_tiktok_collects])
+		formatString: #,0
+		lineageTag: e6a77da3-afc8-4310-8bd2-bddf0cd98d3e
+
+	measure 'Net Sentiment' = AVERAGE('gold_obt_place_360_profile'[net_sentiment_score])
+		formatString: 0.0
+		lineageTag: dd8c8cce-2ab7-4fd3-949f-3eec325a23a6
+
+	measure 'Reviews 90d' = SUM('gold_obt_place_360_profile'[reviews_last_90d_count])
+		formatString: #,0
+		lineageTag: c4f30d68-b881-49a6-b8f5-1c7aa2905b16
+
+	measure 'Avg Review Momentum' = AVERAGE('gold_obt_place_360_profile'[recent_review_momentum_pct])
+		formatString: 0.0
+		lineageTag: 21b77ee1-7924-4a3d-bbb3-a1afa95a971a
+
+	measure 'Avg 5 Star %' = AVERAGE('gold_obt_place_360_profile'[rating_5_pct])
+		formatString: 0.0
+		lineageTag: 5fef592e-e181-4b3e-b9a4-ed4352a0a74e
+
+	measure 'Avg 4 Star %' = AVERAGE('gold_obt_place_360_profile'[rating_4_pct])
+		formatString: 0.0
+		lineageTag: 5f249746-92ac-4404-b203-8f1e96e33fd2
+
+	measure 'Avg 3 Star %' = AVERAGE('gold_obt_place_360_profile'[rating_3_pct])
+		formatString: 0.0
+		lineageTag: 94927f39-5e49-4dd0-90c8-a9d106f56034
+
+	measure 'Avg 2 Star %' = AVERAGE('gold_obt_place_360_profile'[rating_2_pct])
+		formatString: 0.0
+		lineageTag: e26ad82c-c86d-41da-94f0-053510e93231
+
+	measure 'Avg 1 Star %' = AVERAGE('gold_obt_place_360_profile'[rating_1_pct])
+		formatString: 0.0
+		lineageTag: fcb00893-8fca-4cc4-93ff-889339b2fc38
+
+	measure 'Rising StarsCount' = COUNTROWS(FILTER('gold_obt_place_360_profile', 'gold_obt_place_360_profile'[place_development_stage] = "Rising Star")) + 0
+		formatString: #,0
+		lineageTag: e2511da3-d92c-4fad-b929-34a80ff09831
+
+	measure 'Cooling At RiskCount' = COUNTROWS(FILTER('gold_obt_place_360_profile', 'gold_obt_place_360_profile'[place_development_stage] = "Cooling / At Risk")) + 0
+		formatString: #,0
+		lineageTag: 21fec3f5-9f99-4c13-8f21-2bda8b38b47f
+
+	measure 'Declining Rating Places' = COUNTROWS(FILTER('gold_obt_place_360_profile', 'gold_obt_place_360_profile'[rating_trend_direction] = "declining")) + 0
+		formatString: #,0
+		lineageTag: b5b60810-3117-45ac-a376-ec49b81a530c
 
 	column place_id
 		dataType: string
@@ -231,6 +283,7 @@ table gold_obt_place_360_profile
 
 	column total_rating_delta
 		dataType: double
+		formatString: +0.00;-0.00;0.00
 		lineageTag: b8289ca0-ad8a-417d-a45d-7f20258f9138
 		summarizeBy: sum
 		sourceColumn: total_rating_delta
@@ -301,6 +354,7 @@ table gold_obt_place_360_profile
 
 	column net_sentiment_score
 		dataType: double
+		formatString: 0.0
 		lineageTag: ec1a644e-c443-4d46-a806-6aa79493d1a2
 		summarizeBy: sum
 		sourceColumn: net_sentiment_score
@@ -349,6 +403,7 @@ table gold_obt_place_360_profile
 
 	column reviews_last_90d_count
 		dataType: double
+		formatString: #,0
 		lineageTag: a27afc69-49dd-427b-a4a6-bd087c6313db
 		summarizeBy: sum
 		sourceColumn: reviews_last_90d_count
@@ -369,6 +424,7 @@ table gold_obt_place_360_profile
 
 	column recent_review_momentum_pct
 		dataType: double
+		formatString: 0.0
 		lineageTag: 3f62f5d8-1a4d-4299-87b1-1f6a21a233a7
 		summarizeBy: sum
 		sourceColumn: recent_review_momentum_pct
@@ -502,23 +558,21 @@ table gold_obt_place_360_profile
 
 	column province_popularity_rank
 		dataType: double
+		formatString: #,0
 		lineageTag: fc392016-3d25-44b8-8790-4be6708e5eab
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: province_popularity_rank
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	column national_popularity_rank
 		dataType: double
+		formatString: #,0
 		lineageTag: 2aaef72f-d55f-4f33-a865-de274b123a41
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: national_popularity_rank
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column place_development_stage
 		dataType: string
@@ -528,16 +582,96 @@ table gold_obt_place_360_profile
 
 		annotation SummarizationSetBy = Automatic
 
-
 	column primary_category_group_vi = SWITCH('gold_obt_place_360_profile'[primary_category_group], "recreation", "Vui chơi giải trí", "natural", "Danh lam thiên nhiên", "culture", "Văn hóa - Nghệ thuật", "heritage", "Di sản - Lịch sử", "scenic", "Cảnh quan - Thắng cảnh", "other", "Loại hình khác", 'gold_obt_place_360_profile'[primary_category_group])
 		dataType: string
 		lineageTag: a7b1c3d4-e5f6-4789-9012-3456789abcde
 		summarizeBy: none
 
-	column place_development_stage_vi = SWITCH('gold_obt_place_360_profile'[place_development_stage], "Leading Hotspot", "Điểm sáng dẫn đầu", "Established", "Địa danh định hình", "Steady", "Phát triển ổn định", "Emerging", "Điểm đến mới nổi", "Cooling", "Hạ nhiệt / Chững lại", "Rising Star", "Ngôi sao đang lên", 'gold_obt_place_360_profile'[place_development_stage])
+	column place_development_stage_vi = SWITCH('gold_obt_place_360_profile'[place_development_stage], "Leading Hotspot", "Điểm đến dẫn đầu", "Established Destination", "Điểm đến định hình", "Rising Star", "Ngôi sao đang lên", "Steady Destination", "Phát triển ổn định", "Cooling / At Risk", "Hạ nhiệt / Rủi ro", "Emerging / Low Data", "Mới nổi / Ít dữ liệu", "Established", "Điểm đến định hình", "Steady", "Phát triển ổn định", "Emerging", "Mới nổi / Ít dữ liệu", "Cooling", "Hạ nhiệt / Rủi ro", 'gold_obt_place_360_profile'[place_development_stage])
 		dataType: string
 		lineageTag: b8c2d3e4-f5a6-4890-a123-456789abcdef
 		summarizeBy: none
+
+	column tiktok_video_count
+		dataType: double
+		formatString: #,0
+		lineageTag: 61a90c01-1122-4334-8556-778899aabb01
+		summarizeBy: sum
+		sourceColumn: tiktok_video_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_tiktok_views
+		dataType: double
+		formatString: #,0
+		lineageTag: 61a90c02-1122-4334-8556-778899aabb02
+		summarizeBy: sum
+		sourceColumn: total_tiktok_views
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_tiktok_likes
+		dataType: double
+		formatString: #,0
+		lineageTag: 61a90c03-1122-4334-8556-778899aabb03
+		summarizeBy: sum
+		sourceColumn: total_tiktok_likes
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_tiktok_shares
+		dataType: double
+		formatString: #,0
+		lineageTag: 61a90c04-1122-4334-8556-778899aabb04
+		summarizeBy: sum
+		sourceColumn: total_tiktok_shares
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_tiktok_collects
+		dataType: double
+		formatString: #,0
+		lineageTag: 61a90c05-1122-4334-8556-778899aabb05
+		summarizeBy: sum
+		sourceColumn: total_tiktok_collects
+
+		annotation SummarizationSetBy = Automatic
+
+	column tiktok_engagement_rate_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 61a90c06-1122-4334-8556-778899aabb06
+		summarizeBy: average
+		sourceColumn: tiktok_engagement_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column top_tiktok_video_id
+		dataType: string
+		lineageTag: 61a90c07-1122-4334-8556-778899aabb07
+		summarizeBy: none
+		sourceColumn: top_tiktok_video_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column top_tiktok_video_url
+		dataType: string
+		lineageTag: 61a90c08-1122-4334-8556-778899aabb08
+		summarizeBy: none
+		sourceColumn: top_tiktok_video_url
+
+		annotation SummarizationSetBy = Automatic
+
+	column rating_trend_vi = SWITCH('gold_obt_place_360_profile'[rating_trend_direction], "improving", "Đang tăng điểm", "stable", "Ổn định", "declining", "Đang giảm điểm", "single_snapshot", "Mới thu thập", "no_data", "Chưa có dữ liệu", 'gold_obt_place_360_profile'[rating_trend_direction])
+		dataType: string
+		lineageTag: c9d3e4f5-a6b7-4901-b234-56789abcdef0
+		summarizeBy: none
+
+	column cross_platform_quadrant_vi = IF('gold_obt_place_360_profile'[total_youtube_views] >= 50000 && 'gold_obt_place_360_profile'[total_tiktok_views] >= 50000, "1. Ngôi sao Đa nền tảng", IF('gold_obt_place_360_profile'[total_tiktok_views] >= 50000, "2. Bùng nổ TikTok", IF('gold_obt_place_360_profile'[total_youtube_views] >= 50000, "3. Ưu thế YouTube", "4. Chưa khai thác MXH")))
+		dataType: string
+		lineageTag: d0e4f5a6-b7c8-4012-8345-6789abcdef01
+		summarizeBy: none
+
 	partition gold_obt_place_360_profile = m
 		mode: import
 		source =

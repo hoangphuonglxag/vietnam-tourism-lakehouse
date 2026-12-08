@@ -303,6 +303,67 @@ table gold_fct_place_monthly_growth
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
+	column weather_grid_id
+		dataType: string
+		lineageTag: 51b80d01-2233-4455-8667-8899aabbcc01
+		summarizeBy: none
+		sourceColumn: weather_grid_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column elevation_m
+		dataType: double
+		formatString: #,0
+		lineageTag: 51b80d02-2233-4455-8667-8899aabbcc02
+		summarizeBy: average
+		sourceColumn: elevation_m
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_temp_c
+		dataType: double
+		formatString: 0.0
+		lineageTag: 51b80d03-2233-4455-8667-8899aabbcc03
+		summarizeBy: average
+		sourceColumn: avg_temp_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_precipitation_mm
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 51b80d04-2233-4455-8667-8899aabbcc04
+		summarizeBy: average
+		sourceColumn: total_precipitation_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column rainy_days_count
+		dataType: double
+		formatString: 0.0
+		lineageTag: 51b80d05-2233-4455-8667-8899aabbcc05
+		summarizeBy: average
+		sourceColumn: rainy_days_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column weather_season_label
+		dataType: string
+		lineageTag: 51b80d06-2233-4455-8667-8899aabbcc06
+		summarizeBy: none
+		sourceColumn: weather_season_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column tourism_weather_score
+		dataType: double
+		formatString: 0.0
+		lineageTag: 51b80d07-2233-4455-8667-8899aabbcc07
+		summarizeBy: average
+		sourceColumn: tourism_weather_score
+
+		annotation SummarizationSetBy = Automatic
+
 	partition gold_fct_place_monthly_growth = m
 		mode: import
 		source =

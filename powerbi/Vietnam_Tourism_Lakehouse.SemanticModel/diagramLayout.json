@@ -11,7 +11,7 @@
         {
           "location": {
             "x": 590.98493066034951,
-            "y": 652.8967992453488
+            "y": 797.20789093338055
           },
           "nodeIndex": "gold_fct_category_tourism_summary",
           "nodeLineageTag": "c7664ee4-ff7d-40ff-bb9a-da8a49a1f332",
@@ -24,7 +24,7 @@
         {
           "location": {
             "x": 6.5294941395870865,
-            "y": 635.78515333643145
+            "y": 780.0962450244632
           },
           "nodeIndex": "gold_fct_place_monthly_growth",
           "nodeLineageTag": "441a17c9-5bc3-4eb9-9b07-fd7bdda1b38c",
@@ -37,7 +37,7 @@
         {
           "location": {
             "x": 661.54197813689439,
-            "y": 290.37179165319924
+            "y": 434.682883341231
           },
           "nodeIndex": "gold_fct_place_snapshot_trajectory",
           "nodeLineageTag": "e7cf48c0-2b53-400b-b43e-41a0be0eabee",
@@ -50,7 +50,7 @@
         {
           "location": {
             "x": 0,
-            "y": 288.6221833760635
+            "y": 432.93327506409526
           },
           "nodeIndex": "gold_fct_province_tourism_summary",
           "nodeLineageTag": "9cf8e756-2b0a-446e-8b7d-4c1f7940f8e6",
@@ -63,7 +63,7 @@
         {
           "location": {
             "x": 280.28554094775211,
-            "y": 657.451724781075
+            "y": 801.76281646910672
           },
           "nodeIndex": "gold_fct_youtube_video_performance",
           "nodeLineageTag": "59c89b0d-2b30-4114-949d-4c7b846d6767",
@@ -76,7 +76,7 @@
         {
           "location": {
             "x": 351.68497834098616,
-            "y": 289.84209779355973
+            "y": 434.15318948159148
           },
           "nodeIndex": "gold_obt_place_360_profile",
           "nodeLineageTag": "3eb5179c-545c-4c86-9a52-3d93ed960159",
@@ -85,6 +85,32 @@
             "width": 234
           },
           "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 945.54197813689439,
+            "y": 328.72586239053749
+          },
+          "nodeIndex": "gold_fct_place_seasonality",
+          "nodeLineageTag": "82e92a01-9f34-4c83-8e55-2b3c4d5e6f01",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1229.5419781368944,
+            "y": 328.72586239053749
+          },
+          "nodeIndex": "gold_fct_tiktok_video_performance",
+          "nodeLineageTag": "71d91a01-8e23-4b92-9f44-1a2b3c4d5e01",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
         }
       ],
       "name": "All tables",

@@ -15,7 +15,9 @@ tables = [
     "gold_fct_category_tourism_summary",
     "gold_fct_place_monthly_growth",
     "gold_fct_place_snapshot_trajectory",
+    "gold_fct_place_seasonality",
     "gold_fct_youtube_video_performance",
+    "gold_fct_tiktok_video_performance",
 ]
 
 print("=== EXPORTING GOLD TABLES TO PARQUET FOR POWER BI ===")

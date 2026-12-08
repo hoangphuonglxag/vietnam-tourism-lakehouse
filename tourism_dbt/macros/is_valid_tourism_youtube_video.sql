@@ -7,7 +7,7 @@
     )
     AND NOT REGEXP_MATCHES(
         LOWER(COALESCE({{ channel_col }}, '')),
-        '(mrbeast|stokes twins|cocomelon|surprisefuntv|vlad|diana|ben azelart|vevo|vanh leg|kênh bé yêu|shaun the sheep|dreamy|music|records|audio|record|noodle & pals|gospel|cheems|faptv|oppa huy idol)'
+        '(tonytv|thơ nguyễn|mrbeast|stokes twins|cocomelon|surprisefuntv|vlad|diana|ben azelart|vevo|vanh leg|kênh bé yêu|shaun the sheep|dreamy|music|records|audio|record|noodle & pals|gospel|cheems|faptv|oppa huy idol)'
     )
 )
 {% endmacro %}

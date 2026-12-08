@@ -60,3 +60,16 @@ relationship 14b5d270-ce84-bf47-cebf-89ffb56719e8
 	fromColumn: gold_obt_place_360_profile.province_id
 	toColumn: gold_fct_province_tourism_summary.province_id
 
+relationship 25c6e381-df95-4a58-8fc0-90aabbccdd01
+	fromColumn: gold_fct_tiktok_video_performance.place_id
+	toColumn: gold_obt_place_360_profile.place_id
+
+relationship 36d7f492-ea06-4b69-9ad1-01bbccddee02
+	fromColumn: gold_fct_place_seasonality.place_id
+	toColumn: gold_obt_place_360_profile.place_id
+
+relationship 47e8a503-fb17-4c70-8be2-12ccddee0003
+	crossFilteringBehavior: bothDirections
+	fromColumn: gold_obt_place_360_profile.primary_category_id
+	toColumn: gold_fct_category_tourism_summary.category_id
+

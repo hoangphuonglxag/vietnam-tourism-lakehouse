@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Build the 7-Page Vietnam Tourism Intelligence Platform (Power BI PBIP / PBIR + TMDL)
-Clean Minimalist Executive Edition (1280 x 720 native 16:9 HD — Large Crisp Text, No Sidebar, Cohesive Palette):
-  01. Tổng quan Quốc gia
-  02. Phân tích Tỉnh thành
-  03. Hồ sơ Điểm đến 360°
-  04. Uy tín & Cảm xúc
-  05. Truyền thông Đa kênh
-  06. Thời tiết & Mùa vụ
-  07. Tăng trưởng & Cơ hội
+Build the 6-Page Vietnam Tourism Intelligence Platform (Power BI PBIP / PBIR + TMDL)
+Refined Executive Edition (1280 x 720 native 16:9 HD — Clear Vietnamese Naming, Zero KPI Clipping,
+Exact Bar Counts, Total Cross-Platform Social Reach, 2018-2026 Statistical Window):
+  01. Tổng quan
+  02. So sánh Tỉnh thành
+  03. Định vị Điểm đến
+  04. Đánh giá Google Maps
+  05. YouTube & TikTok
+  06. Thời tiết theo Tháng
 """
 import json
 import os
@@ -30,6 +30,7 @@ EDGE = (
     else r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"
 )
 VC_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json"
+FILTER_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/filter/1.3.0/schema.json"
 
 OBT = "gold_obt_place_360_profile"
 PROV = "gold_fct_province_tourism_summary"
@@ -51,7 +52,6 @@ BORDER = "#DCE3EC"       # Crisp hairline card border
 CANVAS_BG = "#F3F6FA"    # Calm architectural light gray-blue
 SURFACE_ALT = "#F8FAFC"  # Subtle header/table stripe
 
-# Cohesive Executive Data Palette (Navy / Cobalt / Deep Teal / Cool Slate + Semantic Alerts)
 NAVY_BLUE = "#1E3A8A"    # Deep Executive Navy
 COBALT = "#1D4ED8"       # Primary Data Blue
 STEEL = "#3B82F6"        # Mid Data Blue
@@ -62,21 +62,25 @@ AMBER = "#D97706"        # Semantic Neutral / Caution ONLY
 CRIMSON = "#DC2626"      # Semantic Negative / Alert ONLY
 
 # ----------------------------------------------------------------------------
-# 2. NATIVE 1280 x 720 (16:9 HD) FULL-WIDTH LAYOUT — NO SIDEBAR, LARGE TEXT
+# 2. NATIVE 1280 x 720 (16:9 HD) FULL-WIDTH LAYOUT — NO SIDEBAR, ZERO CLIPPING
 # ----------------------------------------------------------------------------
 PAGE_W, PAGE_H = 1280, 720
 MARGIN_X = 20
 CONTENT_W = PAGE_W - 2 * MARGIN_X  # 1240px (x: 20 .. 1260)
 
 HDR_Y, HDR_H = 12, 58   # y: 12 .. 70
-KPI_Y, KPI_H = 80, 76   # y: 80 .. 156
+KPI_Y, KPI_H = 78, 82   # y: 78 .. 160 (82px height ensures KPI numbers NEVER clip)
 
 # 3 Uniform Dropdown Slicers inside Header (relative to x=20, width=1240)
-# 598 + 202 = 800 | 810 + 202 = 1012 | 1022 + 206 = 1228 (12px right margin)
 SLOTS_STD = [
     (598, "Tỉnh / Thành phố", OBT, "province_name", 202),
     (810, "Nhóm loại hình", OBT, "primary_category_group_vi", 202),
     (1022, "Phân khúc phát triển", OBT, "place_development_stage_vi", 206),
+]
+SLOTS_GMAP = [
+    (598, "Tỉnh / Thành phố", OBT, "province_name", 202),
+    (810, "Nhóm loại hình", OBT, "primary_category_group_vi", 202),
+    (1022, "Xu hướng biến động điểm", OBT, "rating_trend_vi", 206),
 ]
 SLOTS_SOCIAL = [
     (598, "Tỉnh / Thành phố", OBT, "province_name", 202),
@@ -87,11 +91,6 @@ SLOTS_SEASON = [
     (598, "Tỉnh / Thành phố", OBT, "province_name", 202),
     (810, "Nhóm loại hình", OBT, "primary_category_group_vi", 202),
     (1022, "Tháng trong năm", SEAS, "month_label_vi", 206),
-]
-SLOTS_GROWTH = [
-    (598, "Tỉnh / Thành phố", OBT, "province_name", 202),
-    (810, "Nhóm loại hình", OBT, "primary_category_group_vi", 202),
-    (1022, "Năm quan sát", MON, "activity_year", 206),
 ]
 
 
@@ -105,153 +104,123 @@ def kpi_geometry(n_kpis):
     return xs, ws
 
 
-# Main Grid: y = 168 .. 704 (total height = 536px)
-# Top Row: y=168, h=261 (ends 429) | Gap=14 | Bottom Row: y=443, h=261 (ends 704)
-# Full Height: y=168, h=536 (ends 704)
-# Horizontal (x=20..1260, w=1240, gap=14):
-#   2-col (50/50): (20, 613) + (647, 613)
-#   3-col (33/33/33): (20, 404) + (438, 404) + (856, 404)
-#   58/42 split: (20, 716) + (750, 510)
+# Main Grid: y = 170 .. 704 (total height = 534px)
+# Top Row: y=170, h=260 (ends 430) | Gap=14 | Bottom Row: y=444, h=260 (ends 704)
+# Full Height: y=170, h=534 (ends 704)
 PAGES = [
     {
         "id": "3b4dcee187a4889c3414",
         "name": "01 Tổng quan",
         "no": "01",
-        "title": "Tổng quan Du lịch Quốc gia",
-        "sub": "34 tỉnh thành · 7.155 điểm đến · Tổng hợp đánh giá & truyền thông số",
+        "title": "Tổng quan Dữ liệu Du lịch Quốc gia",
         "slots": SLOTS_STD,
         "kpis": [
             ("Tổng điểm đến", OBT, "Total Places", 1),
-            ("Tỉnh / Thành phố", PROV, "Province Count", 1),
-            ("Điểm đánh giá gia quyền", OBT, "Weighted Rating", 1),
-            ("Lượt xem YouTube", OBT, "Total YouTube Views", 0),
-            ("Lượt xem TikTok", OBT, "Total TikTok Views OBT", 0),
+            ("Điểm đánh giá TB (★)", OBT, "Weighted Rating", 1),
+            ("Tổng đánh giá Google", OBT, "Total Google Reviews", 0),
+            ("Tổng lượt xem YouTube", OBT, "Total YouTube Views", 0),
+            ("Tổng lượt xem TikTok", OBT, "Total TikTok Views OBT", 0),
         ],
         "panels": [
-            ("A", 20, 168, 404, 261, "Quy mô điểm đến theo tỉnh/thành", "Top địa phương dẫn đầu số lượng điểm đến"),
-            ("B", 438, 168, 404, 261, "Cơ cấu phân khúc phát triển", "Phân bổ theo 6 giai đoạn phát triển"),
-            ("C", 856, 168, 404, 261, "Tỷ trọng nhóm loại hình du lịch", "Cơ cấu 6 nhóm tài nguyên du lịch chính"),
-            ("D", 20, 443, 1240, 261, "Bảng xếp hạng điểm đến tiêu biểu toàn quốc", "Xếp hạng tổng hợp theo mức độ phổ biến, chất lượng đánh giá và sức hút đa kênh"),
+            ("A", 20, 170, 404, 260, "Số lượng điểm đến theo tỉnh/thành", "Top địa phương có nhiều địa danh chuẩn hóa nhất"),
+            ("B", 438, 170, 404, 260, "Cơ cấu 6 phân khúc phát triển", "Phân loại theo quy mô, xu hướng điểm và đà tăng 90 ngày"),
+            ("C", 856, 170, 404, 260, "Số điểm đến theo nhóm loại hình", "Số lượng chính xác của 6 nhóm tài nguyên du lịch"),
+            ("D", 20, 444, 1240, 260, "Bảng xếp hạng điểm đến tiêu biểu toàn quốc", "Nhấp tiêu đề cột để sắp xếp theo Điểm sao, Tổng đánh giá Google hoặc Lượt xem MXH"),
         ],
     },
     {
         "id": "page_province_intel_2026",
-        "name": "02 Tỉnh thành",
+        "name": "02 So sánh Tỉnh thành",
         "no": "02",
-        "title": "Phân tích Năng lực 34 Tỉnh thành",
-        "sub": "So sánh chất lượng trải nghiệm, quy mô đánh giá và độ phủ truyền thông địa phương",
+        "title": "So sánh Năng lực Du lịch các Tỉnh/Thành",
         "slots": SLOTS_STD,
         "kpis": [
             ("Tỉnh / Thành phố", PROV, "Province Count", 1),
             ("Điểm đến có tương tác", PROV, "Province Active Places", 1),
-            ("Điểm đến dẫn đầu (Hotspots)", PROV, "Province Hotspots", 1),
-            ("Ngôi sao đang lên (Rising)", PROV, "Province Rising Stars", 1),
+            ("Điểm nổi bật dẫn đầu", PROV, "Province Hotspots", 1),
+            ("Điểm mới nổi tăng nhanh", PROV, "Province Rising Stars", 1),
         ],
         "panels": [
-            ("A", 20, 168, 613, 536, "Tương quan chất lượng & quy mô đánh giá 34 tỉnh/thành", "Trục X: Điểm đánh giá gia quyền · Trục Y: Tổng lượt đánh giá · Bóng: Số điểm đến"),
-            ("B", 647, 168, 613, 261, "Độ phủ truyền thông YouTube theo tỉnh/thành", "Tổng lượt xem video du lịch tích lũy của từng địa phương"),
-            ("C", 647, 443, 613, 261, "Bảng xếp hạng năng lực du lịch cấp tỉnh", "Thứ hạng quốc gia, cảm xúc du khách và địa danh đầu tàu mỗi tỉnh"),
+            ("A", 20, 170, 613, 534, "Tương quan điểm đánh giá & quy mô phản hồi các tỉnh", "Trục X: Điểm sao TB · Trục Y: Tổng đánh giá Google · Cỡ bóng: Số điểm đến"),
+            ("B", 647, 170, 613, 260, "Tổng lượt xem YouTube theo tỉnh/thành", "Độ phủ video du lịch tích lũy của từng địa phương"),
+            ("C", 647, 444, 613, 260, "Bảng so sánh chỉ số du lịch cấp tỉnh", "Chọn một hoặc nhiều tỉnh trên bộ lọc để đối sánh trực tiếp"),
         ],
     },
     {
         "id": "055bf5eca9e9dca463da",
-        "name": "03 Điểm đến 360°",
+        "name": "03 Định vị Điểm đến",
         "no": "03",
-        "title": "Hồ sơ & Định vị Điểm đến 360°",
-        "sub": "Định vị uy tín thực tế trên Google Maps với độ phủ mạng xã hội YouTube & TikTok",
+        "title": "Định vị & Tra cứu Điểm đến",
         "slots": SLOTS_STD,
         "kpis": [
-            ("Điểm đến dẫn đầu", OBT, "Leading Hotspots", 1),
-            ("Ngôi sao đang lên", OBT, "Rising StarsCount", 1),
-            ("Ngọc ẩn chất lượng cao", OBT, "Hidden Gems", 1),
-            ("Điểm cảm xúc ròng TB", OBT, "Net Sentiment", 1),
+            ("Điểm nổi bật dẫn đầu", OBT, "Leading Hotspots", 1),
+            ("Điểm mới nổi tăng nhanh", OBT, "Rising StarsCount", 1),
+            ("Điểm tốt - Ít người biết", OBT, "Hidden Gems", 1),
+            ("Chỉ số hài lòng ròng (/100)", OBT, "Net Sentiment", 1),
         ],
         "panels": [
-            ("A", 20, 168, 716, 536, "Ma trận định vị độ phủ truyền thông & chất lượng", "Trục X: log₁₀(Lượt xem) · Trục Y: Điểm Google Maps (1–5★) · Bóng: Số lượng review"),
-            ("B", 750, 168, 510, 261, "Vị thế truyền thông đa nền tảng", "Tương quan hiện diện giữa YouTube và TikTok"),
-            ("C", 750, 443, 510, 261, "Hồ sơ chi tiết từng địa điểm", "Tra cứu điểm số, cảm xúc, lượt xem và lượt lưu video"),
+            ("A", 20, 170, 716, 534, "Ma trận định vị tổng độ phủ MXH & chất lượng thực tế", "Trục X: log₁₀(Tổng lượt xem YT + TikTok + ...) · Trục Y: Điểm Google Maps (1–5★)"),
+            ("B", 750, 170, 510, 260, "Mức độ hiện diện đa nền tảng", "Đối sánh ngưỡng 50.000 lượt xem giữa YouTube và TikTok"),
+            ("C", 750, 444, 510, 260, "Tra cứu hồ sơ & đà tăng trưởng từng địa điểm", "Tổng hợp điểm sao, lượt xem đa kênh, lượt lưu và đà tăng 90 ngày"),
         ],
     },
     {
         "id": "page_reputation_2026",
-        "name": "04 Uy tín & Cảm xúc",
+        "name": "04 Đánh giá Google Maps",
         "no": "04",
-        "title": "Uy tín Điểm đến & Cảm xúc Du khách",
-        "sub": "Phân tích cơ cấu điểm 1★–5★, sắc thái phản hồi và nhận diện rủi ro giảm chất lượng",
-        "slots": SLOTS_STD,
+        "title": "Chất lượng & Lịch sử Đánh giá Google Maps",
+        "slots": SLOTS_GMAP,
         "kpis": [
-            ("Điểm đánh giá gia quyền", OBT, "Weighted Rating", 1),
-            ("Điểm cảm xúc ròng (/100)", OBT, "Net Sentiment", 1),
-            ("Đánh giá 90 ngày gần nhất", OBT, "Reviews 90d", 0),
-            ("Địa điểm có xu hướng giảm điểm", OBT, "Declining Rating Places", 1),
+            ("Điểm đánh giá TB (★)", OBT, "Weighted Rating", 1),
+            ("Chỉ số hài lòng ròng (/100)", OBT, "Net Sentiment", 1),
+            ("Đánh giá 90 ngày qua", OBT, "Reviews 90d", 0),
+            ("Điểm đang bị giảm sao", OBT, "Declining Rating Places", 1),
         ],
         "panels": [
-            ("A", 20, 168, 613, 261, "Tỷ lệ đánh giá 1★ – 5★ theo nhóm loại hình", "Cơ cấu mức độ hài lòng từ 5 sao (tích cực) đến 1 sao (tiêu cực)"),
-            ("B", 647, 168, 613, 261, "Chất lượng trải nghiệm theo 19 danh mục chi tiết", "Điểm đánh giá trung bình gia quyền của từng loại hình"),
-            ("C", 20, 443, 613, 261, "Diễn biến cảm xúc đánh giá qua các năm", "Số lượng đánh giá Tích cực · Trung lập · Tiêu cực theo năm"),
-            ("D", 647, 443, 613, 261, "Giám sát biến động điểm số tại điểm đến", "Theo dõi độ lệch rating qua các đợt thu thập và trạng thái chất lượng"),
+            ("A", 20, 170, 613, 260, "Tỷ lệ 1★ – 5★ Google Maps theo nhóm loại hình", "Cơ cấu mức độ hài lòng từ 5 sao (tích cực) đến 1 sao (tiêu cực)"),
+            ("B", 647, 170, 613, 260, "Điểm đánh giá TB theo 19 danh mục chi tiết", "So sánh chất lượng trải nghiệm thực địa giữa các loại hình cụ thể"),
+            ("C", 20, 444, 613, 260, "Diễn biến đánh giá Google Maps giai đoạn 2018 – 2026", "Số lượng đánh giá Tích cực (4-5★) · Trung lập (3★) · Tiêu cực (1-2★) theo năm"),
+            ("D", 647, 444, 613, 260, "Giám sát biến động điểm sao qua các đợt thu thập", "Dùng bộ lọc góc trên phải hoặc nhấp tiêu đề cột để lọc riêng điểm đang giảm sao"),
         ],
     },
     {
         "id": "page_social_buzz_2026",
-        "name": "05 Mạng xã hội",
+        "name": "05 YouTube & TikTok",
         "no": "05",
-        "title": "Truyền thông Đa kênh: YouTube & TikTok",
-        "sub": "Đối sánh nội dung khám phá chuyên sâu (YouTube) và lan truyền ngắn tạo ý định đi (TikTok)",
+        "title": "Sức hút Truyền thông YouTube & TikTok",
         "slots": SLOTS_SOCIAL,
         "kpis": [
-            ("Video YouTube", YT, "Video Count", 0),
-            ("Lượt xem YouTube", YT, "Video Views", 0),
-            ("Video TikTok (Top 100)", TIKTOK, "TikTok Video Count", 1),
-            ("Lượt xem TikTok", TIKTOK, "TikTok Views", 0),
-            ("Lượt lưu TikTok (Saves)", TIKTOK, "TikTok Collects", 0),
+            ("Tổng video YouTube", YT, "Video Count", 0),
+            ("Tổng lượt xem YouTube", YT, "Video Views", 0),
+            ("Video TikTok (Top 100 POI)", TIKTOK, "TikTok Video Count", 1),
+            ("Tổng lượt xem TikTok", TIKTOK, "TikTok Views", 0),
+            ("Tổng lượt lưu TikTok", TIKTOK, "TikTok Collects", 0),
         ],
         "panels": [
-            ("A", 20, 168, 404, 261, "Lượt xem theo mức độ viral TikTok", "Phân bổ lượt xem qua 4 nhóm lan tỏa"),
-            ("B", 438, 168, 404, 261, "Top điểm đến được lưu nhiều nhất", "Xếp hạng theo tổng lượt lưu (Collects) trên TikTok"),
-            ("C", 856, 168, 404, 261, "Top kênh YouTube theo lượt xem", "Các kênh sáng tạo thu hút nhiều người xem nhất"),
-            ("D", 20, 443, 613, 261, "Hiệu suất video TikTok & tỷ lệ lưu (Save %)", "Đo lường khả năng chuyển đổi từ lượt xem sang lưu địa điểm"),
-            ("E", 647, 443, 613, 261, "Hiệu suất vlog du lịch YouTube tiêu biểu", "Các video review dài có lượt xem và bình luận dẫn đầu"),
+            ("A", 20, 170, 404, 260, "Tổng lượt xem theo tầng lan tỏa TikTok", "Phân bổ lượt xem qua 4 nhóm mức độ viral"),
+            ("B", 438, 170, 404, 260, "Top điểm đến được lưu lại nhiều nhất", "Xếp hạng theo tổng lượt lưu (Saves) để lên lịch đi chơi"),
+            ("C", 856, 170, 404, 260, "Top kênh YouTube du lịch theo lượt xem", "Các kênh vlog & tài liệu thu hút nhiều người xem nhất"),
+            ("D", 20, 444, 613, 260, "Hiệu suất video TikTok & tỷ lệ lưu (Save %)", "Đo khả năng chuyển đổi từ người xem sang bấm lưu địa điểm"),
+            ("E", 647, 444, 613, 260, "Các vlog du lịch YouTube nổi bật nhất", "Video khám phá dài có lượt xem và thảo luận bình luận dẫn đầu"),
         ],
     },
     {
         "id": "page_weather_season_2026",
-        "name": "06 Thời tiết & Mùa vụ",
+        "name": "06 Thời tiết theo Tháng",
         "no": "06",
-        "title": "Khí hậu & Mùa vụ Du lịch 12 Tháng",
-        "sub": "Đặc trưng vi khí hậu lưới tọa độ 0.5° kết hợp mật độ khách thực tế để tìm thời điểm vàng",
+        "title": "Thời tiết 12 Tháng & Gợi ý Mùa Đi Chơi",
         "slots": SLOTS_SEASON,
         "kpis": [
-            ("Điểm thuận lợi thời tiết (/100)", SEAS, "Avg Weather Score", 1),
+            ("Điểm thời tiết TB (/100)", SEAS, "Avg Weather Score", 1),
             ("Nhiệt độ trung bình (°C)", SEAS, "Avg Temp C", 1),
-            ("Lượng mưa trung bình (mm)", SEAS, "Avg Precipitation mm", 1),
-            ("Cơ hội Đẹp & Ít đông khách", SEAS, "Ideal Low Crowd Opportunities", 0),
+            ("Lượng mưa TB tháng (mm)", SEAS, "Avg Precipitation mm", 1),
+            ("Tổ hợp Tháng Đẹp & Vắng", SEAS, "Ideal Low Crowd Opportunities", 0),
         ],
         "panels": [
-            ("A", 20, 168, 716, 261, "Nhịp độ du khách & điểm thời tiết theo 12 tháng", "Cột: Lượng đánh giá theo tháng · Đường: Điểm thuận lợi thời tiết (0–100)"),
-            ("B", 750, 168, 510, 261, "Cơ cấu nhóm khuyến nghị mùa vụ", "Phân loại 85.860 tổ hợp (điểm đến × tháng trong năm)"),
-            ("C", 20, 443, 613, 261, "Điều kiện thời tiết & tỷ trọng khách theo tỉnh", "Trục X: Điểm thời tiết · Trục Y: Tỷ trọng khách trung bình tháng (%)"),
-            ("D", 647, 443, 613, 261, "Gợi ý thời điểm tham quan lý tưởng", "Chi tiết nhiệt độ, lượng mưa và khuyến nghị mùa đi chơi cho từng địa điểm"),
-        ],
-    },
-    {
-        "id": "page_growth_season_2026",
-        "name": "07 Tăng trưởng & Cơ hội",
-        "no": "07",
-        "title": "Động lực Tăng trưởng & Cơ hội Phát triển",
-        "sub": "Theo dõi tốc độ phát sinh đánh giá mới, đà tăng trưởng 90 ngày và điểm đến tiềm năng",
-        "slots": SLOTS_GROWTH,
-        "kpis": [
-            ("Ngôi sao đang lên (Rising)", OBT, "Rising StarsCount", 1),
-            ("Đánh giá mới theo kỳ", MON, "New Reviews", 0),
-            ("Tốc độ tăng review / ngày", SNAP, "Avg Review Velocity", 1),
-            ("Địa điểm hạ nhiệt / rủi ro", OBT, "Cooling At RiskCount", 1),
-        ],
-        "panels": [
-            ("A", 20, 168, 716, 261, "Lượng đánh giá mới & điểm trung bình qua các năm", "Cột: Số lượng review phát sinh · Đường: Điểm đánh giá trung bình"),
-            ("B", 750, 168, 510, 261, "Ma trận cơ hội (Độ phủ vs Đà tăng 90 ngày)", "Trục X: log₁₀(Lượt xem) · Trục Y: Tăng trưởng đánh giá 90 ngày (%)"),
-            ("C", 20, 443, 613, 261, "Vận tốc tăng trưởng qua các đợt thu thập", "Biến động số lượng đánh giá và lượt xem trung bình mỗi ngày"),
-            ("D", 647, 443, 613, 261, "Danh sách điểm đến có đà tăng trưởng nổi bật", "Các địa điểm có tốc độ tăng phản hồi và lượt lưu TikTok cao nhất"),
+            ("A", 20, 170, 716, 260, "Lượng khách & điểm thời tiết qua 12 tháng", "Cột: Lượng đánh giá theo tháng · Đường: Điểm thuận lợi thời tiết (thang 0–100đ)"),
+            ("B", 750, 170, 510, 260, "Cơ cấu 85.860 tổ hợp (điểm đến × 12 tháng)", "Phân loại theo lưới tọa độ vi khí hậu 0,5° và mật độ khách"),
+            ("C", 20, 444, 613, 260, "Điểm thời tiết & tỷ trọng khách theo tỉnh", "Trục X: Điểm thời tiết (/100) · Trục Y: Tỷ trọng khách TB tháng (%)"),
+            ("D", 647, 444, 613, 260, "Gợi ý tháng tham quan lý tưởng từng địa điểm", "Điểm thời tiết chấm trên thang 100đ (trừ điểm ngày mưa, mưa to, bão, nóng >31°C)"),
         ],
     },
 ]
@@ -268,25 +237,24 @@ body{{width:{PAGE_W}px;height:{PAGE_H}px;background:{CANVAS_BG};overflow:hidden;
 .hdr-accent{{position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 3px 3px 0;background:{NAVY_BLUE}}}
 .pmeta{{position:absolute;left:18px;top:8px;font-size:10px;font-weight:700;letter-spacing:.8px;color:{COBALT};text-transform:uppercase}}
 .ptitle{{position:absolute;left:18px;top:22px;font-size:18px;font-weight:700;color:{INK_900};letter-spacing:-.2px;white-space:nowrap}}
-.psub{{position:absolute;left:295px;top:8px;font-size:11px;font-weight:400;color:{INK_500};white-space:nowrap;display:none}}
 .slot{{position:absolute;top:7px;height:42px;border-radius:6px;background:{SURFACE_ALT};border:1px solid #CBD5E1}}
 .slot i{{position:absolute;left:9px;top:3px;font-style:normal;font-size:9.5px;font-weight:600;color:{INK_700}}}
 .kpi{{position:absolute;border-radius:8px;background:#FFFFFF;border:1px solid {BORDER};
  box-shadow:0 1px 2px rgba(15,23,42,.03)}}
 .kpi-bar{{position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 2px 2px 0;background:{NAVY_BLUE}}}
-.kpi-lb{{position:absolute;left:14px;right:10px;top:10px;text-align:center;font-size:12px;font-weight:600;color:{INK_700};white-space:nowrap}}
+.kpi-lb{{position:absolute;left:12px;right:10px;top:8px;text-align:center;font-size:11.5px;font-weight:600;color:{INK_700};white-space:nowrap}}
 .pn{{position:absolute;border-radius:8px;background:#FFFFFF;border:1px solid {BORDER};
  box-shadow:0 1px 2px rgba(15,23,42,.03)}}
-.pn .t{{position:absolute;left:16px;top:11px;font-size:14.5px;font-weight:700;color:{INK_900};letter-spacing:-.1px;white-space:nowrap}}
-.pn .s{{position:absolute;left:16px;top:31px;font-size:11.5px;font-weight:400;color:{INK_500};white-space:nowrap}}
-.pn .ln{{position:absolute;left:16px;right:16px;top:50px;height:1px;background:#EEF2F6}}
+.pn .t{{position:absolute;left:16px;top:10px;font-size:14px;font-weight:700;color:{INK_900};letter-spacing:-.1px;white-space:nowrap}}
+.pn .s{{position:absolute;left:16px;top:29px;font-size:11px;font-weight:400;color:{INK_500};white-space:nowrap}}
+.pn .ln{{position:absolute;left:16px;right:16px;top:48px;height:1px;background:#EEF2F6}}
 """
 
 
-def bg_html(page):
+def bg_html(page, total_pages):
     h = [f"<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><style>{BG_CSS}</style></head><body>"]
     h.append("<div class='hdr'><div class='hdr-accent'></div>")
-    h.append(f"<div class='pmeta'>Trang {page['no']}/07 · Vietnam Tourism Lakehouse</div>")
+    h.append(f"<div class='pmeta'>Trang {page['no']}/{total_pages:02d} · Vietnam Tourism Lakehouse</div>")
     h.append(f"<div class='ptitle'>{page['title']}</div>")
     for slot in page.get("slots", []):
         sx, label = slot[0], slot[1]
@@ -323,6 +291,11 @@ def cleanup_old_resources():
             os.remove(os.path.join(RES_DIR, fname))
         elif fname.startswith("bg_page") and fname not in valid_pngs:
             os.remove(os.path.join(RES_DIR, fname))
+    if os.path.exists(BG_SRC):
+        valid_htmls = {f"bg_{p['no']}.html" for p in PAGES}
+        for fname in os.listdir(BG_SRC):
+            if fname.startswith("bg_") and fname.endswith(".html") and fname not in valid_htmls:
+                os.remove(os.path.join(BG_SRC, fname))
 
 
 def render_backgrounds():
@@ -330,14 +303,14 @@ def render_backgrounds():
     os.makedirs(RES_DIR, exist_ok=True)
     cleanup_old_resources()
     names = {}
+    total_pages = len(PAGES)
     for p in PAGES:
         html_path = os.path.join(BG_SRC, f"bg_{p['no']}.html")
         with open(html_path, "w", encoding="utf-8") as f:
-            f.write(bg_html(p))
+            f.write(bg_html(p, total_pages))
         png_name = f"bg_page{p['no']}_light.png"
         png_path = os.path.join(RES_DIR, png_name)
         profile = tempfile.mkdtemp(prefix="edge_bg_")
-        # Render at 3x supersampled resolution on 1280x720 for ultra-crisp edges
         cmd = [
             EDGE,
             "--headless=new",
@@ -361,7 +334,7 @@ def render_backgrounds():
 
 
 # ----------------------------------------------------------------------------
-# 4. CLEAN EXECUTIVE THEME (Cohesive Navy / Cobalt / Teal / Slate Palette)
+# 4. CLEAN EXECUTIVE THEME
 # ----------------------------------------------------------------------------
 THEME_NAME = "VietnamTourismLight.json"
 
@@ -421,7 +394,7 @@ def build_theme():
             },
             "card": {
                 "*": {
-                    "labels": [{"color": solid(INK_900), "fontSize": 25}],
+                    "labels": [{"color": solid(INK_900), "fontSize": 20}],
                     "categoryLabels": [{"show": False}],
                 }
             },
@@ -438,7 +411,7 @@ def write_theme():
 
 
 # ----------------------------------------------------------------------------
-# 5. STANDARDIZED METRIC LAYER
+# 5. STANDARDIZED METRIC LAYER (Extensible Multi-Platform Social Reach)
 # ----------------------------------------------------------------------------
 MEASURES = {
     OBT: [
@@ -446,6 +419,7 @@ MEASURES = {
         ("Total Google Reviews", "SUM('gold_obt_place_360_profile'[latest_google_review_count])", "#,0"),
         ("Total YouTube Views", "SUM('gold_obt_place_360_profile'[total_youtube_views])", "#,0"),
         ("Total TikTok Views OBT", "SUM('gold_obt_place_360_profile'[total_tiktok_views])", "#,0"),
+        ("Total Social Views", "SUM('gold_obt_place_360_profile'[total_youtube_views]) + SUM('gold_obt_place_360_profile'[total_tiktok_views])", "#,0"),
         ("Total TikTok Collects OBT", "SUM('gold_obt_place_360_profile'[total_tiktok_collects])", "#,0"),
         (
             "Weighted Rating",
@@ -457,7 +431,8 @@ MEASURES = {
         ("Net Sentiment", "AVERAGE('gold_obt_place_360_profile'[net_sentiment_score])", "0.0"),
         ("Reviews 90d", "SUM('gold_obt_place_360_profile'[reviews_last_90d_count])", "#,0"),
         ("Avg Review Momentum", "AVERAGE('gold_obt_place_360_profile'[recent_review_momentum_pct])", "0.0"),
-        ("Media Score", "LOG10(1 + SUM('gold_obt_place_360_profile'[total_youtube_views]))", "0.00"),
+        # Extensible multi-platform Media Score: log10(1 + YouTube Views + TikTok Views [+ future sources])
+        ("Media Score", "LOG10(1 + SUM('gold_obt_place_360_profile'[total_youtube_views]) + SUM('gold_obt_place_360_profile'[total_tiktok_views]))", "0.00"),
         ("Avg 5 Star %", "AVERAGE('gold_obt_place_360_profile'[rating_5_pct])", "0.0"),
         ("Avg 4 Star %", "AVERAGE('gold_obt_place_360_profile'[rating_4_pct])", "0.0"),
         ("Avg 3 Star %", "AVERAGE('gold_obt_place_360_profile'[rating_3_pct])", "0.0"),
@@ -485,7 +460,7 @@ MEASURES = {
         ),
         (
             "Hidden Gems",
-            "COUNTROWS(FILTER('gold_obt_place_360_profile', NOT ISBLANK('gold_obt_place_360_profile'[latest_google_rating]) && 'gold_obt_place_360_profile'[latest_google_rating] >= 4.35 && 'gold_obt_place_360_profile'[total_youtube_views] < 50000)) + 0",
+            "COUNTROWS(FILTER('gold_obt_place_360_profile', NOT ISBLANK('gold_obt_place_360_profile'[latest_google_rating]) && 'gold_obt_place_360_profile'[latest_google_rating] >= 4.35 && ('gold_obt_place_360_profile'[total_youtube_views] + 'gold_obt_place_360_profile'[total_tiktok_views]) < 50000)) + 0",
             "#,0",
         ),
     ],
@@ -550,7 +525,7 @@ COLUMN_FORMATS = {
         "total_tiktok_collects": "#,0",
         "net_sentiment_score": "0.0",
         "reviews_last_90d_count": "#,0",
-        "recent_review_momentum_pct": "0.0",
+        "recent_review_momentum_pct": "+0.0;-0.0;0.0",
         "total_rating_delta": "+0.00;-0.00;0.00",
     },
     PROV: {
@@ -571,6 +546,11 @@ COLUMN_FORMATS = {
     YT: {
         "latest_views": "#,0",
         "crawled_comment_count": "#,0",
+    },
+    SEAS: {
+        "typical_avg_temp_c": "0.0",
+        "typical_precipitation_mm": "#,0.0",
+        "typical_weather_score": "0.0",
     },
     SNAP: {
         "google_rating": "0.00",
@@ -624,7 +604,7 @@ def update_model():
 
 
 # ----------------------------------------------------------------------------
-# 6. VISUAL GENERATOR HELPERS (LARGE LEGIBLE FONTS ON 1280 x 720)
+# 6. VISUAL GENERATOR HELPERS (ZERO KPI CLIPPING, EXACT BAR COUNTS, FILTERS)
 # ----------------------------------------------------------------------------
 def gid():
     return uuid.uuid4().hex[:20]
@@ -679,7 +659,7 @@ def container_off():
     }
 
 
-def visual(vtype, x, y, w, h, z, query_state=None, objects=None, sort=None, vc_objects=None):
+def visual(vtype, x, y, w, h, z, query_state=None, objects=None, sort=None, vc_objects=None, filters=None):
     v = {"visualType": vtype}
     if query_state is not None:
         q = {"queryState": query_state}
@@ -690,7 +670,7 @@ def visual(vtype, x, y, w, h, z, query_state=None, objects=None, sort=None, vc_o
         v["objects"] = objects
     v["visualContainerObjects"] = vc_objects if vc_objects is not None else container_off()
     v["drillFilterOtherVisuals"] = True
-    return {
+    container = {
         "$schema": VC_SCHEMA,
         "name": gid(),
         "position": {
@@ -703,11 +683,14 @@ def visual(vtype, x, y, w, h, z, query_state=None, objects=None, sort=None, vc_o
         },
         "visual": v,
     }
+    if filters:
+        container["filterConfig"] = {"filters": filters}
+    return container
 
 
 def inner(panel):
     _, x, y, w, h = panel[:5]
-    return x + 10, y + 54, w - 20, h - 62
+    return x + 10, y + 52, w - 20, h - 58
 
 
 def axis_objects(cat_font="10.5D", show_value_axis=False, value_start=None, categorical=False):
@@ -727,11 +710,15 @@ def axis_objects(cat_font="10.5D", show_value_axis=False, value_start=None, cate
     return {"categoryAxis": [{"properties": cat}], "valueAxis": [{"properties": val}]}
 
 
-def labels(show=True, color=INK_900, size="10.5D"):
-    return [{"properties": {"show": TRUE() if show else FALSE(), "color": C(color), "fontSize": L(size)}}]
+def labels(show=True, color=INK_900, size="10.5D", units=None):
+    props = {"show": TRUE() if show else FALSE(), "color": C(color), "fontSize": L(size)}
+    if units is not None:
+        props["labelDisplayUnits"] = L(f"{units}D")
+    return [{"properties": props}]
 
 
 def kpi_card(x, w, font_size, entity, measure, display, display_units, z):
+    """Generous 54px vertical box inside 82px card + balanced 19-21pt font so numbers NEVER clip."""
     lbl_props = {
         "color": C(INK_900),
         "fontSize": L(f"{font_size}D"),
@@ -740,13 +727,17 @@ def kpi_card(x, w, font_size, entity, measure, display, display_units, z):
     }
     return visual(
         "card",
-        x + 12,
-        KPI_Y + 26,
-        w - 20,
-        46,
+        x + 8,
+        KPI_Y + 23,
+        w - 14,
+        55,
         z,
         {"Values": {"projections": [p_meas(entity, measure, display)]}},
-        {"labels": [{"properties": lbl_props}], "categoryLabels": [{"properties": {"show": FALSE()}}]},
+        {
+            "labels": [{"properties": lbl_props}],
+            "categoryLabels": [{"properties": {"show": FALSE()}}],
+            "wordWrap": [{"properties": {"show": FALSE()}}],
+        },
     )
 
 
@@ -779,9 +770,12 @@ def slicer(slot_x, entity, prop, display, z, slot_w=202):
     )
 
 
-def bar(panel, cat_entity, cat_prop, cat_disp, m_entity, m_prop, m_disp, color, z, vtype="clusteredBarChart", value_start=None, cat_font="10.5D"):
+def bar(panel, cat_entity, cat_prop, cat_disp, m_entity, m_prop, m_disp, color, z, vtype="clusteredBarChart", value_start=None, cat_font="10.5D", exact_units=False):
     x, y, w, h = inner(panel)
-    objs = {"dataPoint": [{"properties": {"fill": C(color)}}], "labels": labels(True, INK_900, "10D")}
+    objs = {
+        "dataPoint": [{"properties": {"fill": C(color)}}],
+        "labels": labels(True, INK_900, "10D", units=1 if exact_units else None),
+    }
     objs.update(axis_objects(cat_font=cat_font, value_start=value_start))
     return visual(
         vtype,
@@ -943,11 +937,37 @@ def series_colors(pairs):
     return [{"properties": {"fill": C(c)}, "selector": {"metadata": qref}} for qref, c in pairs]
 
 
+def numeric_ge_filter(entity, prop, min_val):
+    """PBIR visual-level filter: entity.prop >= min_val (ComparisonKind 2 = GreaterThanOrEqual)."""
+    return {
+        "name": gid(),
+        "field": col(entity, prop),
+        "type": "Advanced",
+        "filter": {
+            "Version": 2,
+            "From": [{"Name": "f", "Entity": entity, "Type": 0}],
+            "Where": [
+                {
+                    "Condition": {
+                        "Comparison": {
+                            "ComparisonKind": 2,
+                            "Left": {"Column": {"Expression": {"SourceRef": {"Source": "f"}}, "Property": prop}},
+                            "Right": {"Literal": {"Value": f"{min_val}D"}},
+                        }
+                    }
+                }
+            ],
+        },
+        "howCreated": "User",
+    }
+
+
 def common(page):
     vs = []
     kpis = page["kpis"]
     xs, ws = kpi_geometry(len(kpis))
-    fsize = 22 if len(kpis) >= 5 else 25
+    # 19pt for 5-card rows, 21pt for 4-card rows -> crisp, large, zero clipping!
+    fsize = 19 if len(kpis) >= 5 else 21
     for i, (label, ent, m, units) in enumerate(kpis):
         vs.append(kpi_card(xs[i], ws[i], fsize, ent, m, label, units, 1000 + i * 100))
     for j, s in enumerate(page.get("slots", [])):
@@ -958,34 +978,15 @@ def common(page):
 
 
 # ----------------------------------------------------------------------------
-# 7. SEVEN CLEAN EXECUTIVE PAGE BUILDERS
+# 7. SIX CLEAN EXECUTIVE PAGE BUILDERS
 # ----------------------------------------------------------------------------
 def build_p01_overview(p):
     A, B, Cc, D = p["panels"]
     vs = common(p)
-    vs.append(bar(A, OBT, "province_name", "Tỉnh/Thành", OBT, "Total Places", "Số điểm đến", COBALT, 2000))
+    vs.append(bar(A, OBT, "province_name", "Tỉnh/Thành", OBT, "Total Places", "Số điểm đến", COBALT, 2000, exact_units=True))
     vs.append(donut(B, OBT, "place_development_stage_vi", "Phân khúc", OBT, "Total Places", "Số điểm đến", 2100))
-    x, y, w, h = inner(Cc)
-    vs.append(
-        visual(
-            "treemap",
-            x,
-            y,
-            w,
-            h,
-            2200,
-            {
-                "Group": {"projections": [p_col(OBT, "primary_category_group_vi", "Nhóm du lịch")]},
-                "Values": {"projections": [p_meas(OBT, "Total Places", "Số điểm đến")]},
-            },
-            {
-                "legend": [{"properties": {"show": FALSE()}}],
-                "labels": labels(True, "#FFFFFF", "10.5D"),
-                "categoryLabels": [{"properties": {"show": TRUE(), "color": C("#FFFFFF"), "fontSize": L("11D")}}],
-            },
-            sort=[{"field": meas(OBT, "Total Places"), "direction": "Descending"}],
-        )
-    )
+    # Replaced Treemap (2K/1K rounding issue) with exact-count Horizontal Bar Chart!
+    vs.append(bar(Cc, OBT, "primary_category_group_vi", "Nhóm loại hình", OBT, "Total Places", "Số điểm đến", TEAL_MID, 2200, exact_units=True))
     vs.append(
         table(
             D,
@@ -995,10 +996,10 @@ def build_p01_overview(p):
                 ("place_name", "Điểm đến"),
                 ("province_name", "Tỉnh/Thành"),
                 ("primary_category_group_vi", "Nhóm loại hình"),
-                ("latest_google_rating", "Rating"),
-                ("latest_google_review_count", "Đánh giá Google"),
-                ("total_youtube_views", "Lượt xem YouTube"),
-                ("total_tiktok_views", "Lượt xem TikTok"),
+                ("latest_google_rating", "Điểm sao"),
+                ("latest_google_review_count", "Tổng đánh giá Google"),
+                ("total_youtube_views", "Tổng xem YouTube"),
+                ("total_tiktok_views", "Tổng xem TikTok"),
                 ("place_development_stage_vi", "Phân khúc"),
             ],
             "national_popularity_rank",
@@ -1020,17 +1021,17 @@ def build_p02_province(p):
             "Tỉnh/Thành",
             PROV,
             "Province Weighted Rating",
-            "Điểm đánh giá gia quyền",
+            "Điểm đánh giá TB (1..5★)",
             PROV,
             "Province Reviews",
-            "Tổng lượt đánh giá Google",
+            "Tổng đánh giá Google",
             PROV,
             "Province Places",
             "Số điểm đến",
             2000,
         )
     )
-    vs.append(bar(B, PROV, "province_name", "Tỉnh/Thành", PROV, "Province YouTube Views", "Lượt xem YouTube", TEAL_MID, 2100))
+    vs.append(bar(B, PROV, "province_name", "Tỉnh/Thành", PROV, "Province YouTube Views", "Tổng xem YouTube", TEAL_MID, 2100))
     vs.append(
         table(
             Cc,
@@ -1039,11 +1040,11 @@ def build_p02_province(p):
                 ("national_tourism_rank", "Hạng"),
                 ("province_name", "Tỉnh/Thành"),
                 ("total_places_count", "Điểm đến"),
-                ("province_weighted_avg_rating", "Rating"),
-                ("province_net_sentiment_score", "Cảm xúc"),
-                ("leading_hotspot_count", "Dẫn đầu"),
-                ("rising_star_count", "Đang lên"),
-                ("top_place_name_by_views", "Địa danh đầu tàu"),
+                ("province_weighted_avg_rating", "Điểm sao"),
+                ("province_net_sentiment_score", "Hài lòng"),
+                ("leading_hotspot_count", "Nổi bật"),
+                ("rising_star_count", "Mới nổi"),
+                ("top_place_name_by_views", "Địa danh nhiều view nhất"),
             ],
             "national_tourism_rank",
             2200,
@@ -1053,7 +1054,7 @@ def build_p02_province(p):
     return vs
 
 
-def build_p03_place360(p):
+def build_p03_place_positioning(p):
     A, B, Cc = p["panels"]
     vs = common(p)
     vs.append(
@@ -1064,19 +1065,20 @@ def build_p03_place360(p):
             "Điểm đến",
             OBT,
             "Media Score",
-            "Độ phủ truyền thông log10(Lượt xem)",
+            "Tổng độ phủ MXH log10(YT + TikTok Views)",
             OBT,
             "Avg Rating",
-            "Điểm Google Maps (1..5)",
+            "Điểm Google Maps (1..5★)",
             OBT,
             "Total Google Reviews",
-            "Số lượng review",
+            "Tổng đánh giá Google",
             2000,
             series=(OBT, "place_development_stage_vi", "Phân khúc"),
             y_bounds=(1, 5),
         )
     )
-    vs.append(donut(B, OBT, "cross_platform_quadrant_vi", "Vị thế truyền thông", OBT, "Total Places", "Số điểm đến", 2100))
+    vs.append(donut(B, OBT, "cross_platform_quadrant_vi", "Hiện diện MXH", OBT, "Total Places", "Số điểm đến", 2100))
+    # Incorporates 90-day momentum % seamlessly after retiring redundant Page 07
     vs.append(
         table(
             Cc,
@@ -1084,11 +1086,11 @@ def build_p03_place360(p):
             [
                 ("place_name", "Điểm đến"),
                 ("province_name", "Tỉnh"),
-                ("latest_google_rating", "Rating"),
-                ("net_sentiment_score", "Cảm xúc"),
-                ("total_youtube_views", "YT Views"),
-                ("total_tiktok_views", "TikTok Views"),
+                ("latest_google_rating", "Điểm sao"),
+                ("total_youtube_views", "Xem YT"),
+                ("total_tiktok_views", "Xem TikTok"),
                 ("total_tiktok_collects", "Lượt lưu"),
+                ("recent_review_momentum_pct", "Tăng 90d %"),
             ],
             "latest_google_review_count",
             2200,
@@ -1097,7 +1099,7 @@ def build_p03_place360(p):
     return vs
 
 
-def build_p04_reputation(p):
+def build_p04_google_maps(p):
     A, B, Cc, D = p["panels"]
     vs = common(p)
     x, y, w, h = inner(A)
@@ -1138,7 +1140,9 @@ def build_p04_reputation(p):
             objs_a,
         )
     )
-    vs.append(bar(B, CAT, "name_vi", "Danh mục", CAT, "Category Rating", "Rating gia quyền", NAVY_BLUE, 2100, value_start=3))
+    vs.append(bar(B, CAT, "name_vi", "Danh mục", CAT, "Category Rating", "Điểm sao TB", NAVY_BLUE, 2100, value_start=3))
+
+    # Filtered to activity_year >= 2018 so empty 2007-2015 YouTube-only years don't stretch the chart!
     x, y, w, h = inner(Cc)
     qp, qn, qg = f"{MON}.Positive Reviews", f"{MON}.Neutral Reviews", f"{MON}.Negative Reviews"
     objs_c = axis_objects(show_value_axis=True, categorical=True, cat_font="10D")
@@ -1168,6 +1172,7 @@ def build_p04_reputation(p):
             },
             objs_c,
             sort=[{"field": col(MON, "activity_year"), "direction": "Ascending"}],
+            filters=[numeric_ge_filter(MON, "activity_year", 2018)],
         )
     )
     vs.append(
@@ -1177,14 +1182,15 @@ def build_p04_reputation(p):
             [
                 ("place_name", "Điểm đến"),
                 ("province_name", "Tỉnh"),
-                ("latest_google_rating", "Rating"),
-                ("net_sentiment_score", "Cảm xúc"),
-                ("reviews_last_90d_count", "Review 90d"),
-                ("total_rating_delta", "Chênh lệch"),
-                ("rating_trend_vi", "Xu hướng"),
+                ("latest_google_rating", "Điểm sao"),
+                ("total_rating_delta", "Độ lệch sao"),
+                ("rating_trend_vi", "Xu hướng điểm"),
+                ("reviews_last_90d_count", "Đánh giá 90d"),
+                ("recent_review_momentum_pct", "Đà tăng 90d %"),
             ],
-            "reviews_last_90d_count",
+            "total_rating_delta",
             2300,
+            sort_dir="Ascending",
         )
     )
     return vs
@@ -1193,20 +1199,20 @@ def build_p04_reputation(p):
 def build_p05_social(p):
     A, B, Cc, D, E = p["panels"]
     vs = common(p)
-    vs.append(bar(A, TIKTOK, "viral_tier_vi", "Tầng lan tỏa", TIKTOK, "TikTok Views", "Lượt xem TikTok", COBALT, 2000))
-    vs.append(bar(B, TIKTOK, "place_name", "Điểm đến", TIKTOK, "TikTok Collects", "Lượt lưu (Saves)", TEAL_MID, 2100))
-    vs.append(bar(Cc, YT, "channel_name", "Kênh YouTube", YT, "Video Views", "Lượt xem YouTube", NAVY_BLUE, 2200))
+    vs.append(bar(A, TIKTOK, "viral_tier_vi", "Tầng lan tỏa", TIKTOK, "TikTok Views", "Tổng xem TikTok", COBALT, 2000))
+    vs.append(bar(B, TIKTOK, "place_name", "Điểm đến", TIKTOK, "TikTok Collects", "Tổng lượt lưu", TEAL_MID, 2100, exact_units=True))
+    vs.append(bar(Cc, YT, "channel_name", "Kênh YouTube", YT, "Video Views", "Tổng xem YouTube", NAVY_BLUE, 2200))
     vs.append(
         table(
             D,
             TIKTOK,
             [
                 ("place_name", "Điểm đến"),
-                ("author_nickname", "Nhà sáng tạo"),
+                ("author_nickname", "Tài khoản TikTok"),
                 ("latest_views", "Lượt xem"),
                 ("latest_collects", "Lượt lưu"),
                 ("save_rate_pct", "Tỷ lệ lưu %"),
-                ("viral_tier_vi", "Phân tầng"),
+                ("viral_tier_vi", "Mức lan tỏa"),
             ],
             "latest_collects",
             2300,
@@ -1241,10 +1247,10 @@ def build_p06_weather(p):
             "Tháng",
             SEAS,
             "Dated Reviews In Month",
-            "Lượng đánh giá theo tháng",
+            "Lượng đánh giá trong tháng",
             SEAS,
             "Avg Weather Score",
-            "Điểm thời tiết (0..100)",
+            "Điểm thời tiết (/100đ)",
             COBALT,
             TEAL_MID,
             2000,
@@ -1261,13 +1267,13 @@ def build_p06_weather(p):
             "Tỉnh/Thành",
             SEAS,
             "Avg Weather Score",
-            "Điểm thuận lợi thời tiết (0..100)",
+            "Điểm thời tiết (/100đ)",
             SEAS,
             "Avg Review Share %",
-            "Tỷ trọng khách trung bình (%)",
+            "Tỷ trọng khách TB tháng (%)",
             SEAS,
             "Dated Reviews In Month",
-            "Số lượng review",
+            "Lượng đánh giá",
             2200,
         )
     )
@@ -1281,7 +1287,7 @@ def build_p06_weather(p):
                 ("month_label_vi", "Tháng"),
                 ("typical_avg_temp_c", "Nhiệt độ °C"),
                 ("typical_precipitation_mm", "Mưa mm"),
-                ("typical_weather_score", "Điểm TT"),
+                ("typical_weather_score", "Điểm thời tiết (/100)"),
                 ("season_rec_vi", "Khuyến nghị"),
             ],
             "typical_weather_score",
@@ -1291,85 +1297,8 @@ def build_p06_weather(p):
     return vs
 
 
-def build_p07_growth(p):
-    A, B, Cc, D = p["panels"]
-    vs = common(p)
-    vs.append(
-        combo(
-            A,
-            MON,
-            "activity_year",
-            "Năm",
-            MON,
-            "New Reviews",
-            "Đánh giá phát sinh",
-            MON,
-            "Avg Monthly Rating",
-            "Rating trung bình",
-            COBALT,
-            TEAL_MID,
-            2000,
-            sort_field=col(MON, "activity_year"),
-            sort_dir="Ascending",
-        )
-    )
-    vs.append(
-        scatter(
-            B,
-            OBT,
-            "place_name",
-            "Điểm đến",
-            OBT,
-            "Media Score",
-            "Độ phủ log10(Lượt xem)",
-            OBT,
-            "Avg Review Momentum",
-            "Tăng trưởng 90 ngày (%)",
-            OBT,
-            "Reviews 90d",
-            "Review 90 ngày",
-            2100,
-            series=(OBT, "place_development_stage_vi", "Phân khúc"),
-        )
-    )
-    vs.append(
-        table(
-            Cc,
-            SNAP,
-            [
-                ("place_name", "Điểm đến"),
-                ("province_name", "Tỉnh"),
-                ("snapshot_date", "Ngày chụp"),
-                ("google_rating", "Rating"),
-                ("review_count_delta", "Tăng thêm"),
-                ("review_daily_velocity", "Review/ngày"),
-            ],
-            "review_daily_velocity",
-            2200,
-        )
-    )
-    vs.append(
-        table(
-            D,
-            OBT,
-            [
-                ("place_name", "Điểm đến"),
-                ("province_name", "Tỉnh"),
-                ("place_development_stage_vi", "Phân khúc"),
-                ("reviews_last_90d_count", "Review 90d"),
-                ("recent_review_momentum_pct", "Đà tăng %"),
-                ("latest_google_rating", "Rating"),
-                ("total_tiktok_collects", "Lượt lưu"),
-            ],
-            "recent_review_momentum_pct",
-            2300,
-        )
-    )
-    return vs
-
-
 # ----------------------------------------------------------------------------
-# 8. WRITE PBIR REPORT ARTIFACTS (1280 x 720)
+# 8. WRITE PBIR REPORT ARTIFACTS (6 PAGES, 1280 x 720)
 # ----------------------------------------------------------------------------
 def write_page(page, bg_name, visuals):
     pdir = os.path.join(PAGES_DIR, page["id"])
@@ -1454,7 +1383,7 @@ def write_report_json(bg_names):
         full = os.path.join(PAGES_DIR, d)
         if os.path.isdir(full) and d not in valid_ids:
             shutil.rmtree(full)
-    print("[report] report.json + pages.json updated (7 pages, 1280x720)")
+    print(f"[report] report.json + pages.json updated ({len(PAGES)} pages, 1280x720)")
 
 
 def main():
@@ -1464,16 +1393,15 @@ def main():
     builders = [
         build_p01_overview,
         build_p02_province,
-        build_p03_place360,
-        build_p04_reputation,
+        build_p03_place_positioning,
+        build_p04_google_maps,
         build_p05_social,
         build_p06_weather,
-        build_p07_growth,
     ]
     for page, build in zip(PAGES, builders):
         write_page(page, bg[page["id"]], build(page))
     write_report_json(bg)
-    print("CLEAN EXECUTIVE 7-PAGE DASHBOARD BUILT SUCCESSFULLY")
+    print("REFINED 6-PAGE EXECUTIVE DASHBOARD BUILT SUCCESSFULLY")
 
 
 if __name__ == "__main__":

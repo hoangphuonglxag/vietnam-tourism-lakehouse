@@ -1,6 +1,10 @@
 table gold_obt_place_360_profile
 	lineageTag: 3eb5179c-545c-4c86-9a52-3d93ed960159
 
+	measure 'Total Social Views' = SUM('gold_obt_place_360_profile'[total_youtube_views]) + SUM('gold_obt_place_360_profile'[total_tiktok_views])
+		formatString: #,0
+		lineageTag: 40ebffa1-9468-4640-bc15-325c9c13d698
+
 	measure 'Total Places' = COUNTROWS('gold_obt_place_360_profile')
 		formatString: #,0
 		lineageTag: f4aa7965-94d3-4a57-85db-2e416846267b
@@ -21,7 +25,7 @@ table gold_obt_place_360_profile
 		formatString: 0.00
 		lineageTag: d0b8509a-aae3-4bd3-9c68-716a5f2130e6
 
-	measure 'Media Score' = LOG10(1 + SUM('gold_obt_place_360_profile'[total_youtube_views]))
+	measure 'Media Score' = LOG10(1 + SUM('gold_obt_place_360_profile'[total_youtube_views]) + SUM('gold_obt_place_360_profile'[total_tiktok_views]))
 		formatString: 0.00
 		lineageTag: a5c8fd6f-b475-49a9-8d62-c1a30babeaa7
 
@@ -29,7 +33,7 @@ table gold_obt_place_360_profile
 		formatString: #,0
 		lineageTag: 416cf61e-a68f-4db8-99fd-d27adff9daf5
 
-	measure 'Hidden Gems' = COUNTROWS(FILTER('gold_obt_place_360_profile', NOT ISBLANK('gold_obt_place_360_profile'[latest_google_rating]) && 'gold_obt_place_360_profile'[latest_google_rating] >= 4.35 && 'gold_obt_place_360_profile'[total_youtube_views] < 50000)) + 0
+	measure 'Hidden Gems' = COUNTROWS(FILTER('gold_obt_place_360_profile', NOT ISBLANK('gold_obt_place_360_profile'[latest_google_rating]) && 'gold_obt_place_360_profile'[latest_google_rating] >= 4.35 && ('gold_obt_place_360_profile'[total_youtube_views] + 'gold_obt_place_360_profile'[total_tiktok_views]) < 50000)) + 0
 		formatString: #,0
 		lineageTag: 7d88a802-0d94-4883-959a-ec8db81a14f4
 

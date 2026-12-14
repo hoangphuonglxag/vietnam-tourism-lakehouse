@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
   "name": "page_province_intel_2026",
-  "displayName": "02 Tỉnh thành",
+  "displayName": "02 So sánh Tỉnh thành",
   "displayOption": "FitToPage",
   "height": 720,
   "width": 1280,
